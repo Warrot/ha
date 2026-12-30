@@ -1,0 +1,26 @@
+---
+# Car: Renault "Den lille bitte pære" via the built-in Renault integration (UI-configured).
+# The dashboard is read-only for the car, except for starting climate control,
+# which goes through this script so the card never touches the car's buttons directly.
+#
+# Renault entities used (prefix: outdoor_den_lille_bitte_paere):
+#   sensor.*_battery                     battery level (%)
+#   sensor.*_battery_autonomy            range (km)
+#   sensor.*_charging_remaining_time     minutes until full
+#   sensor.*_admissible_charging_power   charging power (kW)
+#   sensor.*_outside_temperature         outside temperature
+#   binary_sensor.*_plug                 plugged in
+#   binary_sensor.*_charging             charging
+#   binary_sensor.*_hvac                 climate running
+#   button.*_start_air_conditioner       start climate
+
+script:
+  car_climate_start:
+    alias: Car climate on
+    icon: mdi:fan
+    description: Pre-condition the car (Renault start air conditioner).
+    mode: single
+    sequence:
+      - action: button.press
+        target:
+          entity_id: button.outdoor_den_lille_bitte_paere_start_air_conditioner

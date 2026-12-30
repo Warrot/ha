@@ -19,7 +19,8 @@ config/homeassistant/backups/
 config/homeassistant/blueprints/
 config/homeassistant/custom_components/
 config/homeassistant/custom_templates/
-config/homeassistant/www/
+# Marketplace cards are ignored; our own images in www/images/ are committed
+config/homeassistant/www/community/
 config/homeassistant/.ha_run.lock
 
 # --- Mosquitto runtime ---

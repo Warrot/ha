@@ -51,6 +51,7 @@ Where Marketplace puts things, and how git treats them:
 | Content | Folder | Git |
 |---|---|---|
 | Dashboard cards | `www/community/` | ignored |
+| *Our own images* (e.g. car picture) | `www/images/` → `/local/images/...` | committed |
 | Integrations | `custom_components/` | ignored |
 | Templates | `custom_templates/` | ignored |
 | Themes | `themes/` | shared with our own themes. Don't commit Marketplace themes unless you mean to |
