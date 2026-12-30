@@ -424,6 +424,35 @@ views:
                     target:
                       entity_id: "[[[ return variables.speaker; ]]]"
 
+      # ---------------------------------------------------------------- Spotify
+      # SpotifyPlus card (Marketplace): browse/search Spotify and start playback.
+      # Only non-default options are listed; see the card's editor for the rest.
+      # Playback controls live in the Speaker card, so this opens on search.
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:spotifyplus-card
+            cardUniqueId: 94df2b1e-9968-4a1e-844c-f978a6622d3e
+            entity: media_player.spotifyplus_warrot
+            title: Spotify
+            sections:
+              - searchmedia
+              - playlistfavorites
+              - recents
+              - trackfavorites
+              - player
+              - devices
+            sectionDefault: searchmedia
+            searchMediaBrowserSearchTypes:
+              - Tracks
+              - Artists
+              - Albums
+              - Playlists
+            searchMediaBrowserItemsHideSubTitle: false
+            playerHeaderTitle: "{player.source}"
+            playerHeaderArtistTrack: "{player.media_artist} - {player.media_title}"
+            playerHeaderAlbum: "{player.media_album_name} {player.sp_playlist_name_title}"
+
       # ------------------------------------------------------------------ Moods
       - type: grid
         column_span: 1
