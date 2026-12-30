@@ -80,5 +80,5 @@ services:
         condition: service_healthy
     logging: *default-logging
 
-  # Future: rf-bridge (profile: rf) for floor heating once hardware is chosen.
-  # It should publish to MQTT so HA stays transport-agnostic (see docs/adr/0002).
+# Future: rf-bridge (profile: rf) for floor heating once hardware is chosen.
+# It should publish to MQTT so HA stays transport-agnostic (see docs/adr/0002).
