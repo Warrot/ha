@@ -123,24 +123,224 @@ views:
                   {% endif %}
 
       # ---------------------------------------------------------------- Weather
+      # One card: current + hourly (left), today + 5 days (right).
+      # Forecast data comes from sensor.weather_forecast_data (packages/weather.yaml).
       - type: grid
         column_span: 2
         cards:
-          - type: weather-forecast
-            entity: weather.forecast_home
-            show_current: true
-            show_forecast: true
-            forecast_type: hourly
-            secondary_info_attribute: wind_speed
-            grid_options:
-              columns: 6
-          - type: weather-forecast
-            entity: weather.forecast_home
-            show_current: false
-            show_forecast: true
-            forecast_type: daily
-            grid_options:
-              columns: 6
+          - type: custom:button-card
+            entity: sensor.weather_forecast_data
+            triggers_update:
+              - weather.forecast_home
+            show_name: false
+            show_icon: false
+            show_state: false
+            tap_action:
+              action: none
+            hold_action:
+              action: more-info
+              entity: weather.forecast_home
+            styles:
+              card:
+                - padding: 22px
+                - cursor: default
+              grid:
+                - grid-template-areas: '"now days"'
+                - grid-template-columns: 1fr 1fr
+                - column-gap: 28px
+              custom_fields:
+                now: [justify-self: stretch, align-self: start]
+                days: [justify-self: stretch, align-self: center]
+            custom_fields:
+              now: |
+                [[[
+                  const w = states['weather.forecast_home'];
+                  if (!w) return 'weather.forecast_home not found';
+                  const icons = {'clear-night': 'weather-night', cloudy: 'weather-cloudy', exceptional: 'alert-circle-outline',
+                    fog: 'weather-fog', hail: 'weather-hail', lightning: 'weather-lightning',
+                    'lightning-rainy': 'weather-lightning-rainy', partlycloudy: 'weather-partly-cloudy',
+                    pouring: 'weather-pouring', rainy: 'weather-rainy', snowy: 'weather-snowy',
+                    'snowy-rainy': 'weather-snowy-rainy', sunny: 'weather-sunny', windy: 'weather-windy',
+                    'windy-variant': 'weather-windy-variant'};
+                  const names = {'clear-night': 'Clear night', partlycloudy: 'Partly cloudy', 'lightning-rainy': 'Thunderstorm',
+                    'snowy-rainy': 'Sleet', 'windy-variant': 'Windy', exceptional: 'Exceptional'};
+                  const ic = (c) => `mdi:${icons[c] || 'weather-cloudy'}`;
+                  const nm = (c) => names[c] || (c ? c[0].toUpperCase() + c.slice(1) : '');
+                  const a = w.attributes;
+                  const daily = entity?.attributes?.daily || [];
+                  const hourly = (entity?.attributes?.hourly || []).slice(0, 8);
+                  const t0 = daily[0];
+                  const hl = t0 ? `H ${Math.round(t0.temperature)}° &nbsp;L ${Math.round(t0.templow ?? t0.temperature)}°` : '';
+                  const chip = (icon, text) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;
+                      font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(120,95,70,0.07)">
+                      <ha-icon icon="${icon}" style="--mdc-icon-size:16px;color:var(--secondary-text-color)"></ha-icon>${text}</span>`;
+                  const chips = [
+                    a.wind_speed != null ? chip('mdi:weather-windy', `${Math.round(a.wind_speed)} ${a.wind_speed_unit || ''}`) : '',
+                    a.humidity != null ? chip('mdi:water-percent', `${Math.round(a.humidity)}%`) : '',
+                    a.uv_index != null ? chip('mdi:sun-wireless-outline', `UV ${Math.round(a.uv_index)}`) : '',
+                  ].join('');
+                  const hours = hourly.map((h, i) => {
+                    const d = new Date(h.datetime);
+                    const p = Number(h.precipitation) || 0;
+                    return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0">
+                        <span style="font-size:12px;color:var(--secondary-text-color)">${i === 0 ? 'Now' : String(d.getHours()).padStart(2, '0')}</span>
+                        <ha-icon icon="${ic(h.condition)}" style="--mdc-icon-size:22px;color:#F5A524"></ha-icon>
+                        <span style="font-size:10px;color:#3B8FD9;height:12px">${p > 0 ? p.toFixed(1) : ''}</span>
+                        <span style="font-size:14px;font-weight:600">${Math.round(h.temperature)}°</span></div>`;
+                  }).join('');
+                  return `
+                    <div style="display:flex;align-items:center;gap:18px;text-align:left">
+                      <ha-icon icon="${ic(w.state)}" style="--mdc-icon-size:76px;color:#F5A524"></ha-icon>
+                      <div>
+                        <div style="font-size:56px;font-weight:300;line-height:1">${Math.round(a.temperature)}°</div>
+                        <div style="font-size:18px;font-weight:600;margin-top:4px">${nm(w.state)}</div>
+                        <div style="font-size:13px;color:var(--secondary-text-color)">${hl}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">${chips}</div>
+                    ${hours ? `<div style="display:grid;grid-template-columns:repeat(${hourly.length},1fr);gap:4px;margin-top:16px;
+                        padding:12px 10px;border-radius:18px;background:rgba(120,95,70,0.06)">${hours}</div>` : ''}`;
+                ]]]
+              days: |
+                [[[
+                  const icons = {'clear-night': 'weather-night', cloudy: 'weather-cloudy', exceptional: 'alert-circle-outline',
+                    fog: 'weather-fog', hail: 'weather-hail', lightning: 'weather-lightning',
+                    'lightning-rainy': 'weather-lightning-rainy', partlycloudy: 'weather-partly-cloudy',
+                    pouring: 'weather-pouring', rainy: 'weather-rainy', snowy: 'weather-snowy',
+                    'snowy-rainy': 'weather-snowy-rainy', sunny: 'weather-sunny', windy: 'weather-windy',
+                    'windy-variant': 'weather-windy-variant'};
+                  const ic = (c) => `mdi:${icons[c] || 'weather-cloudy'}`;
+                  const days = (entity?.attributes?.daily || []).slice(0, 6);
+                  if (!days.length) return '<div style="color:var(--secondary-text-color)">Forecast loading…</div>';
+                  const lo = (d) => Number(d.templow ?? d.temperature), hi = (d) => Number(d.temperature);
+                  const min = Math.min(...days.map(lo)), max = Math.max(...days.map(hi));
+                  const span = Math.max(max - min, 1);
+                  // Cold = blue, warm = amber.
+                  const col = (t) => `hsl(${210 - 175 * Math.max(0, Math.min(1, (t + 5) / 30))}, 70%, 55%)`;
+                  const rows = days.map((d, i) => {
+                    const date = new Date(d.datetime);
+                    const name = i === 0 ? 'Today' : date.toLocaleDateString('en-GB', {weekday: 'short'});
+                    const p = Number(d.precipitation) || 0;
+                    const left = (lo(d) - min) / span * 100, width = Math.max((hi(d) - lo(d)) / span * 100, 4);
+                    return `
+                      <span style="font-size:15px;font-weight:600">${name}</span>
+                      <ha-icon icon="${ic(d.condition)}" style="--mdc-icon-size:22px;color:#F5A524"></ha-icon>
+                      <span style="font-size:12px;font-weight:600;color:#3B8FD9">${p > 0 ? `${p < 10 ? p.toFixed(1) : Math.round(p)} mm` : ''}</span>
+                      <span style="font-size:14px;color:var(--secondary-text-color);text-align:right">${Math.round(lo(d))}°</span>
+                      <div style="position:relative;height:6px;border-radius:3px;background:rgba(120,95,70,0.12)">
+                        <div style="position:absolute;top:0;bottom:0;left:${left}%;width:${width}%;border-radius:3px;
+                             background:linear-gradient(90deg, ${col(lo(d))}, ${col(hi(d))})"></div>
+                      </div>
+                      <span style="font-size:14px;font-weight:600">${Math.round(hi(d))}°</span>`;
+                  }).join('');
+                  return `<div style="display:grid;grid-template-columns:auto 28px 56px 32px 1fr 32px;
+                              align-items:center;column-gap:10px;row-gap:16px;text-align:left">${rows}</div>`;
+                ]]]
+
+      # -------------------------------------------------------------- Listening
+      # One card for all media players (Sonos, Spotify, ...), discovered automatically.
+      # Tabs choose the player (stored in input_text.media_focus, packages/media.yaml).
+      # Controls call HA services directly from the card.
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:button-card
+            entity: input_text.media_focus
+            triggers_update: all
+            show_name: false
+            show_icon: false
+            show_state: false
+            tap_action:
+              action: none
+            styles:
+              card:
+                - padding: 22px
+                - cursor: default
+              grid:
+                - grid-template-areas: '"body"'
+              custom_fields:
+                body: [justify-self: stretch, text-align: left]
+            custom_fields:
+              body: |
+                [[[
+                  const players = Object.values(states)
+                    .filter((s) => s.entity_id.startsWith('media_player.') && !['unavailable', 'unknown'].includes(s.state));
+                  if (!players.length) return '<div style="font-size:22px;font-weight:700">Listening</div>No media players found';
+                  const p = players.find((s) => s.entity_id === entity?.state)
+                         || players.find((s) => s.state === 'playing') || players[0];
+                  const a = p.attributes, id = p.entity_id;
+                  const isSpotify = id.startsWith('media_player.spotify');
+                  // Build an inline handler that calls a HA service with JSON data (safe quoting).
+                  const enc = (v) => encodeURIComponent(v).replace(/'/g, '%27');
+                  const call = (domain, service, data) => `document.querySelector('home-assistant').hass.callService('${domain}','${service}',`
+                    + `JSON.parse(decodeURIComponent('${enc(JSON.stringify(data))}')))`;
+                  const nameOf = (s) => (s.attributes.friendly_name || s.entity_id).replace(/^Spotify\s+/i, 'Spotify ');
+                  const iconOf = (s) => s.entity_id.startsWith('media_player.spotify') ? 'mdi:spotify'
+                    : s.attributes.device_class === 'tv' ? 'mdi:television' : 'mdi:speaker';
+                  const tabs = players.slice(0, 4).map((s) => {
+                    const sel = s.entity_id === id;
+                    return `<div class="tab${sel ? ' sel' : ''}" onclick="${call('input_text', 'set_value', {entity_id: 'input_text.media_focus', value: s.entity_id})}">
+                        <ha-icon icon="${iconOf(s)}" style="--mdc-icon-size:22px"></ha-icon>
+                        <span>${nameOf(s)}${s.state === 'playing' ? ' <span style="color:#F5A524">●</span>' : ''}</span></div>`;
+                  }).join('');
+                  const playing = p.state === 'playing';
+                  const title = a.media_title || (playing ? 'Playing' : 'Nothing playing');
+                  const sub = [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') || a.source || a.app_name || '';
+                  const art = a.entity_picture
+                    ? `<img src="${a.entity_picture}" style="width:104px;height:104px;border-radius:22px;object-fit:cover;flex:none;
+                         box-shadow:0 10px 24px rgba(120,95,70,0.25)">`
+                    : `<div style="width:104px;height:104px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;
+                         background:linear-gradient(160deg,#F7B267,#C0574B 60%,#5B3A55)"><ha-icon icon="mdi:music" style="--mdc-icon-size:40px;color:#fff"></ha-icon></div>`;
+                  const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null;
+                  const volume = vol == null ? '' : `
+                    <div style="display:flex;align-items:center;gap:10px;margin-top:18px">
+                      <ha-icon class="ibtn" icon="${a.is_volume_muted ? 'mdi:volume-off' : 'mdi:volume-high'}"
+                        onclick="${call('media_player', 'volume_mute', {entity_id: id, is_volume_muted: !a.is_volume_muted})}"></ha-icon>
+                      <input type="range" min="0" max="100" value="${vol}" class="vol"
+                        oninput="this.nextElementSibling.textContent=this.value+'%'"
+                        onchange="document.querySelector('home-assistant').hass.callService('media_player','volume_set',{entity_id:'${id}',volume_level:this.value/100})">
+                      <span style="font-size:13px;color:var(--secondary-text-color);width:38px;text-align:right">${vol}%</span>
+                    </div>`;
+                  const sources = (a.source_list || []).slice(0, 8);
+                  const chips = !sources.length ? '' : `
+                    <div style="font-size:12px;color:var(--secondary-text-color);margin:16px 0 8px">${isSpotify ? 'Play on' : 'Favourites'}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">${sources.map((src) =>
+                      `<span class="chip${a.source === src ? ' sel' : ''}" onclick="${call('media_player', 'select_source', {entity_id: id, source: src})}">${src}</span>`).join('')}</div>`;
+                  const nav = "history.pushState(null,'','/media-browser');window.dispatchEvent(new CustomEvent('location-changed'))";
+                  return `<style>
+                      .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border-radius:16px;
+                             font-size:12px; font-weight:600; cursor:pointer; color:var(--secondary-text-color); text-align:center; min-width:0; }
+                      .tab span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+                      .tab.sel { background:#fff; color:var(--primary-text-color); box-shadow:0 4px 14px rgba(120,95,70,0.12); }
+                      .ctl { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+                             cursor:pointer; background:rgba(120,95,70,0.07); }
+                      .ctl.big { width:64px; height:64px; background:#fff; box-shadow:0 8px 20px rgba(120,95,70,0.18); }
+                      .ibtn { cursor:pointer; color:var(--secondary-text-color); --mdc-icon-size:20px; }
+                      .vol { flex:1; accent-color:#F5A524; cursor:pointer; }
+                      .chip { font-size:12px; font-weight:600; padding:6px 12px; border-radius:999px; cursor:pointer;
+                              background:rgba(120,95,70,0.07); }
+                      .chip.sel { background:#F5A524; color:#2A2521; }
+                    </style>
+                    <div style="font-size:22px;font-weight:700;margin-bottom:12px">Listening</div>
+                    ${players.length > 1 ? `<div style="display:flex;gap:4px;padding:4px;border-radius:20px;background:rgba(120,95,70,0.06)">${tabs}</div>` : ''}
+                    <div style="display:flex;align-items:center;gap:18px;margin-top:20px">
+                      ${art}
+                      <div style="min-width:0">
+                        <div style="font-size:18px;font-weight:700;line-height:1.25">${title}</div>
+                        <div style="font-size:13px;color:var(--secondary-text-color);margin-top:4px">${sub}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:center;gap:22px;margin-top:20px">
+                      <div class="ctl" onclick="${call('media_player', 'media_previous_track', {entity_id: id})}"><ha-icon icon="mdi:skip-previous"></ha-icon></div>
+                      <div class="ctl big" onclick="${call('media_player', 'media_play_pause', {entity_id: id})}"><ha-icon icon="${playing ? 'mdi:pause' : 'mdi:play'}" style="--mdc-icon-size:30px"></ha-icon></div>
+                      <div class="ctl" onclick="${call('media_player', 'media_next_track', {entity_id: id})}"><ha-icon icon="mdi:skip-next"></ha-icon></div>
+                    </div>
+                    ${volume}
+                    ${chips}
+                    <div style="text-align:center;margin-top:16px">
+                      <span class="chip" onclick="${nav}"><ha-icon icon="mdi:music-box-multiple" style="--mdc-icon-size:15px"></ha-icon> Browse music</span>
+                    </div>`;
+                ]]]
 
       # ------------------------------------------------------------------ Moods
       - type: grid
@@ -185,7 +385,7 @@ views:
 
       # ----------------------------------------------------------------- Lights
       - type: grid
-        column_span: 3
+        column_span: 2
         cards:
           - type: heading
             heading: Lights

@@ -1,0 +1,11 @@
+---
+# Media (Sonos, Spotify, ...). Players are configured in the UI and discovered
+# automatically by the dashboard's "Listening" card (all media_player.* entities).
+
+input_text:
+  # Which player the Listening card shows. Set by tapping a tab on the card.
+  # Empty/unknown = show whatever is playing (or the first player).
+  media_focus:
+    name: Dashboard media player
+    icon: mdi:speaker
+    max: 255

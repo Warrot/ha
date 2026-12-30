@@ -1,0 +1,36 @@
+---
+# Weather forecast data for the dashboard.
+# Since HA 2024.x, forecasts are no longer weather-entity attributes; they must be fetched
+# with weather.get_forecasts. This trigger-based template sensor does that every 30 min and
+# exposes the result as attributes (daily: today + 6 days, hourly: next 12 hours).
+# Excluded from the recorder in configuration.yaml (large attributes, no history value).
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: /30
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    actions:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: daily
+        response_variable: daily
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: hourly
+        response_variable: hourly
+    sensor:
+      - name: Weather forecast data
+        unique_id: weather_forecast_data
+        icon: mdi:weather-partly-cloudy
+        state: "{{ now().isoformat() }}"
+        attributes:
+          daily: "{{ daily['weather.forecast_home'].forecast[:7] }}"
+          hourly: "{{ hourly['weather.forecast_home'].forecast[:12] }}"

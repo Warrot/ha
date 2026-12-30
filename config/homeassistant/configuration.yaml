@@ -17,6 +17,8 @@ recorder:
     domains:
       - automation
       - updater
+    entities:
+      - sensor.weather_forecast_data # dashboard helper, large attributes
     entity_globs:
       - sensor.*_last_seen
       - sensor.*_linkquality
