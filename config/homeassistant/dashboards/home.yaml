@@ -9,6 +9,49 @@
 #   car (Renault) + script.car_climate_start   packages/car.yaml
 title: Home
 
+# Shared custom:button-card templates.
+button_card_templates:
+  # Small round icon button with a label underneath. Amber when the entity is "on".
+  # Default tap opens details (read-only); override tap_action for real actions.
+  round_button:
+    show_state: false
+    show_name: true
+    tap_action:
+      action: more-info
+    styles:
+      card:
+        - background: none
+        - box-shadow: none
+        - border: none
+        - padding: 4px 0
+      grid:
+        - grid-template-areas: '"i" "n"'
+        - grid-template-rows: 52px auto
+        - row-gap: 6px
+      img_cell:
+        - width: 50px
+        - height: 50px
+        - border-radius: 50%
+        - background: rgba(120, 95, 70, 0.08)
+        - justify-self: center
+      icon:
+        - width: 22px
+        - color: var(--primary-text-color)
+      name:
+        - font-size: 12px
+        - color: var(--secondary-text-color)
+    state:
+      - value: "on"
+        styles:
+          img_cell:
+            - background: "#F5A524"
+          icon:
+            - color: "#2A2521"
+      - value: unavailable
+        styles:
+          card:
+            - opacity: 0.4
+
 views:
   - title: Overview
     path: overview
@@ -172,112 +215,136 @@ views:
             icon: mdi:lightbulb-group
 
       # -------------------------------------------------------------------- Car
-      # Read-only except "Climate". Entity IDs: see packages/car.yaml.
+      # One custom:button-card (Marketplace: "button-card"). Read-only except "Climate".
+      # Entity IDs: see packages/car.yaml. Image: www/images/car.png (hidden if missing).
       - type: grid
         column_span: 1
         cards:
-          - type: heading
-            heading: Car
-            heading_style: title
-
-          - type: custom:mushroom-template-card
-            primary: Den lille bitte pære
-            secondary: >-
-              {% set p = 'outdoor_den_lille_bitte_paere' %}
-              {% if is_state('binary_sensor.' ~ p ~ '_charging', 'on') %}Charging
-              {%- elif is_state('binary_sensor.' ~ p ~ '_plug', 'on') %}Plugged in
-              {%- else %}Unplugged{% endif %}
-              {%- if is_state('binary_sensor.' ~ p ~ '_hvac', 'on') %} · Climate on{% endif %}
-            icon: mdi:car-electric
-            icon_color: >-
-              {{ 'green' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_charging', 'on')
-                 else 'disabled' }}
-            grid_options:
-              columns: 12
-            tap_action:
-              action: more-info
+          - type: custom:button-card
             entity: sensor.outdoor_den_lille_bitte_paere_battery
-
-          # Your own image: config/homeassistant/www/images/car.png (transparent PNG works best).
-          - type: picture
-            image: /local/images/car.png
-            grid_options:
-              columns: 12
+            variables:
+              p: outdoor_den_lille_bitte_paere
+            show_name: false
+            show_icon: false
+            show_state: false
             tap_action:
               action: none
-
-          - type: gauge
-            entity: sensor.outdoor_den_lille_bitte_paere_battery
-            name: Battery
-            min: 0
-            max: 100
-            needle: false
-            severity:
-              green: 50
-              yellow: 20
-              red: 0
-            grid_options:
-              columns: 5
-
-          - type: custom:mushroom-template-card
-            primary: >-
-              {{ states('sensor.outdoor_den_lille_bitte_paere_battery_autonomy') | int(0) }} km range
-            secondary: >-
-              {% set p = 'outdoor_den_lille_bitte_paere' %}
-              {% if is_state('binary_sensor.' ~ p ~ '_charging', 'on') %}
-                {% set mins = states('sensor.' ~ p ~ '_charging_remaining_time') | int(0) %}
-                {{ states('sensor.' ~ p ~ '_admissible_charging_power') }} kW
-                {%- if mins > 0 %} · full at {{ (now() + timedelta(minutes=mins)).strftime('%H:%M') }}{% endif %}
-              {% else %}
-                Outside {{ states('sensor.' ~ p ~ '_outside_temperature') }}°
-              {% endif %}
-            icon: mdi:map-marker-distance
-            icon_color: amber
-            multiline_secondary: true
-            grid_options:
-              columns: 7
-            tap_action:
-              action: more-info
-            entity: sensor.outdoor_den_lille_bitte_paere_battery_autonomy
-
-          # Status (read-only)
-          - type: custom:mushroom-chips-card
-            alignment: center
-            grid_options:
-              columns: 12
-            chips:
-              - type: template
-                entity: binary_sensor.outdoor_den_lille_bitte_paere_plug
-                icon: mdi:ev-plug-type2
-                icon_color: >-
-                  {{ 'green' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_plug', 'on') else 'disabled' }}
-                content: >-
-                  {{ 'Plugged in' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_plug', 'on') else 'Unplugged' }}
-                tap_action:
-                  action: more-info
-              - type: template
-                entity: sensor.outdoor_den_lille_bitte_paere_outside_temperature
-                icon: mdi:thermometer
-                content: >-
-                  Outside {{ states('sensor.outdoor_den_lille_bitte_paere_outside_temperature') }}°
-                tap_action:
-                  action: more-info
-
-          # The only action: start climate (asks for confirmation).
-          - type: custom:mushroom-template-card
-            primary: Climate
-            secondary: >-
-              {{ 'Running' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_hvac', 'on')
-                 else 'Tap to pre-heat / cool' }}
-            icon: mdi:fan
-            icon_color: >-
-              {{ 'orange' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_hvac', 'on') else 'disabled' }}
-            grid_options:
-              columns: 12
-            tap_action:
-              action: perform-action
-              perform_action: script.turn_on
-              target:
-                entity_id: script.car_climate_start
-              confirmation:
-                text: Start climate control in the car?
+            styles:
+              card:
+                - padding: 22px
+                - cursor: default
+              grid:
+                - grid-template-areas: '"head head loc" "img img img" "stats stats stats" "div div div" "b1 b2 b3"'
+                - grid-template-columns: 1fr 1fr 1fr
+                - row-gap: 14px
+              custom_fields:
+                head: [justify-self: start, text-align: left]
+                loc: [justify-self: end, align-self: start]
+                img: [width: 100%]
+                stats: [justify-self: stretch]
+                div: [justify-self: stretch]
+            custom_fields:
+              head: |
+                [[[
+                  const p = variables.p;
+                  const on = (id) => states[id] && states[id].state === 'on';
+                  let status = on(`binary_sensor.${p}_charging`) ? 'Charging'
+                             : on(`binary_sensor.${p}_plug`) ? 'Plugged in' : 'Parked';
+                  if (on(`binary_sensor.${p}_hvac`)) status += ' · Climate on';
+                  return `<div style="font-size:22px;font-weight:700;line-height:1.2">Den lille bitte pære</div>
+                          <div style="font-size:13px;color:var(--secondary-text-color);margin-top:2px">${status}</div>`;
+                ]]]
+              loc: |
+                [[[
+                  const t = states[`device_tracker.${variables.p}_location`];
+                  if (!t) return '';
+                  const label = t.state === 'home' ? 'Home' : t.state === 'not_home' ? 'Away' : t.state;
+                  return `<span style="font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;
+                          background:rgba(120,95,70,0.08);color:var(--secondary-text-color)">${label}</span>`;
+                ]]]
+              img: |
+                [[[
+                  const charging = states[`binary_sensor.${variables.p}_charging`]?.state === 'on';
+                  const pill = charging
+                    ? `<span style="position:absolute;top:6px;left:0;background:#2E9E57;color:#fff;font-size:12px;
+                        font-weight:600;padding:4px 10px;border-radius:999px">⚡ Charging</span>` : '';
+                  return `<div style="position:relative;min-height:24px">${pill}
+                            <img src="/local/images/car.png" onerror="this.style.display='none'"
+                                 style="width:100%;max-height:170px;object-fit:contain;display:block;margin:auto"></div>`;
+                ]]]
+              stats: |
+                [[[
+                  const p = variables.p;
+                  const num = (id) => Number(states[id]?.state);
+                  const pct = Math.max(0, Math.min(100, num(`sensor.${p}_battery`) || 0));
+                  const range = Math.round(num(`sensor.${p}_battery_autonomy`) || 0);
+                  const outside = num(`sensor.${p}_outside_temperature`);
+                  const charging = states[`binary_sensor.${p}_charging`]?.state === 'on';
+                  const plugged = states[`binary_sensor.${p}_plug`]?.state === 'on';
+                  const color = charging || pct >= 50 ? '#2E9E57' : pct >= 20 ? '#F5A524' : '#E5533D';
+                  const r = 34, c = 2 * Math.PI * r;
+                  let line1 = charging ? 'Charging' : plugged ? 'Plugged in' : 'Not charging';
+                  if (charging) {
+                    const kw = states[`sensor.${p}_admissible_charging_power`]?.state;
+                    const mins = num(`sensor.${p}_charging_remaining_time`);
+                    if (kw && !isNaN(Number(kw))) line1 += ` · ${kw} kW`;
+                    if (mins > 0) {
+                      const full = new Date(Date.now() + mins * 60000)
+                        .toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+                      line1 += ` · full at ${full}`;
+                    }
+                  }
+                  const line2 = isNaN(outside) ? '' : `Outside ${Math.round(outside)}°`;
+                  return `
+                    <div style="display:flex;align-items:center;gap:18px">
+                      <div style="position:relative;width:84px;height:84px;flex:none">
+                        <svg viewBox="0 0 84 84" width="84" height="84" style="transform:rotate(-90deg)">
+                          <circle cx="42" cy="42" r="${r}" fill="none" stroke="rgba(120,95,70,0.12)" stroke-width="7"/>
+                          <circle cx="42" cy="42" r="${r}" fill="none" stroke="${color}" stroke-width="7"
+                                  stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}"/>
+                        </svg>
+                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;
+                                    align-items:center;justify-content:center;line-height:1">
+                          <span style="font-size:22px;font-weight:600">${Math.round(pct)}<span style="font-size:12px">%</span></span>
+                          ${charging ? `<span style="color:${color};font-size:13px;margin-top:2px">⚡</span>` : ''}
+                        </div>
+                      </div>
+                      <div style="text-align:left;line-height:1.35">
+                        <div style="font-size:13px;color:var(--secondary-text-color)">Range</div>
+                        <div style="font-size:30px;font-weight:700;line-height:1.1">${range} km</div>
+                        <div style="font-size:13px;color:var(--secondary-text-color)">${line1}</div>
+                        <div style="font-size:13px;color:var(--secondary-text-color)">${line2}</div>
+                      </div>
+                    </div>`;
+                ]]]
+              div: |
+                [[[ return '<div style="height:1px;background:rgba(120,95,70,0.12)"></div>'; ]]]
+              # Round buttons. Only b1 (Climate) performs an action; b2/b3 are status only.
+              b1:
+                card:
+                  type: custom:button-card
+                  template: round_button
+                  entity: binary_sensor.outdoor_den_lille_bitte_paere_hvac
+                  name: Climate
+                  icon: mdi:fan
+                  tap_action:
+                    action: perform-action
+                    perform_action: script.turn_on
+                    target:
+                      entity_id: script.car_climate_start
+                    confirmation:
+                      text: Start climate control in the car?
+              b2:
+                card:
+                  type: custom:button-card
+                  template: round_button
+                  entity: binary_sensor.outdoor_den_lille_bitte_paere_plug
+                  name: "[[[ return entity?.state === 'on' ? 'Plugged in' : 'Unplugged'; ]]]"
+                  icon: mdi:ev-plug-type2
+              b3:
+                card:
+                  type: custom:button-card
+                  template: round_button
+                  entity: binary_sensor.outdoor_den_lille_bitte_paere_charging
+                  name: "[[[ return entity?.state === 'on' ? 'Charging' : 'Not charging'; ]]]"
+                  icon: mdi:lightning-bolt
