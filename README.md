@@ -6,7 +6,9 @@ Config-as-code Home Assistant setup running as Docker containers. Developed loca
 |----------------|------------------------------------------|------|----------|
 | homeassistant  | Home Assistant Core                      | 8123 | (core)   |
 | mosquitto      | MQTT broker (auth required)              | 1883 | (core)   |
-| zigbee2mqtt    | Zigbee coordinator → MQTT bridge + UI    | 8080 | `zigbee` |
+| zigbee2mqtt    | Zigbee coordinator → MQTT bridge + UI    | 8080 | `zigbee` (not used yet) |
+
+Zigbee lights (Hue + IKEA) currently run on the existing **Philips Hue Bridge**, through HA's built-in Hue integration. Zigbee2MQTT is only needed once we add a USB coordinator for devices the bridge can't handle (see ADR 0003).
 
 Architecture decisions are in [docs/adr/](docs/adr/).
 
@@ -27,6 +29,27 @@ With a Zigbee dongle attached: set `ZIGBEE_DEVICE` in `.env` (and `serial.adapte
 
 Run `make help` to see all targets.
 
+## Dashboards (HACS + Mushroom)
+
+The **Home** dashboard (`config/homeassistant/dashboards/home.yaml`) uses the theme `themes/warm_cream.yaml` and these HACS frontend cards:
+
+| HACS frontend card | Used for |
+|---|---|
+| Mushroom (`piitaya/lovelace-mushroom`) | greeting/clock, chips, moods, light cards |
+
+One-time setup on each host:
+
+1. Install HACS into the container, then restart HA:
+   ```bash
+   docker exec -it homeassistant bash -c "wget -O - https://get.hacs.xyz | bash -"
+   make restart
+   ```
+2. In HA, go to Settings → Devices & services → Add integration → **HACS**, and log in with GitHub when asked.
+3. Open HACS, search for **Mushroom**, download it, and reload the browser (Ctrl+Shift+R).
+4. Click **Home** in the sidebar.
+
+After editing dashboard YAML, refresh the browser. After editing `configuration.yaml`, themes or packages, run `make check`, then either `make restart` or reload from Developer tools → YAML.
+
 ## Repository layout
 
 ```
@@ -36,6 +59,8 @@ Makefile                     day-to-day commands
 config/homeassistant/
   configuration.yaml         small core config
   packages/<domain>.yaml     one file per domain (heating, lighting, ...)
+  dashboards/*.yaml          YAML dashboards (registered in configuration.yaml)
+  themes/*.yaml              frontend themes
   automations|scripts|scenes.yaml   written by the HA UI editors; committed
 config/mosquitto/            broker config (passwd is generated)
 config/zigbee2mqtt/          configuration.example.yaml template
@@ -82,13 +107,14 @@ Runtime state is protected by **backups**, not git. Use `make backup` for a tarb
 
 Tracked here until they're resolved. Remove each item once it's done.
 
-- [ ] **First run not yet verified.** Container registries (`registry-1.docker.io`, `ghcr.io`, `quay.io`) are blocked from the dev machine: the TLS handshake is reset, while other HTTPS sites work. Until that's fixed, `make pull/lint/check/up` can't run. Fix options are below.
-- [ ] **Image tags are unverified guesses.** Check that `HA_IMAGE`, `MOSQUITTO_IMAGE` and `Z2M_IMAGE` in `.env.example` exist when `make pull` first works, and correct them if they don't.
-- [ ] **Pin `YAMLLINT_IMAGE`** in the Makefile. It currently uses `:latest`.
+- [x] **First run verified** on a second machine: images pull, HA onboarding works, MQTT pub/sub and the HA MQTT integration work, and the package helpers load.
+- [x] **Image tags** in `.env.example` confirmed working.
+- [ ] **Corporate dev machine can't pull images.** Container registries (`registry-1.docker.io`, `ghcr.io`, `quay.io`) are blocked there: the TLS handshake is reset, while other HTTPS sites work. Run the stack on another machine or the Pi for now. Fix options are below.
+- [ ] **Pin `YAMLLINT_IMAGE`** in the Makefile. It currently uses `:latest`; check the pulled version with `docker run --rm cytopia/yamllint --version`.
 - [ ] **WSL2 discovery:** enable mirrored networking to discover real LAN devices (see "Local development on WSL2").
 - [ ] **WSL2 USB:** install `usbipd-win` before testing the Zigbee/RF dongles.
 - [ ] **Pi:** boot from an SSD, not an SD card.
-- [ ] **First commit** of the scaffold.
+- [x] **First commit** of the scaffold.
 
 ### Registry access workaround
 
@@ -105,7 +131,9 @@ The proper fix is to get `registry-1.docker.io`, `ghcr.io` and `production.cloud
 
 ## Roadmap
 
-- [ ] Dashboards
+- [x] Add the Philips Hue integration (bridge + Hue/IKEA bulbs)
+- [x] Dashboards: first "Home" dashboard (weather, moods, lights)
+- [ ] Dashboards: room views + bottom navigation bar, once there are more rooms/devices
 - [ ] RF floor-heating bridge (`rf` profile), with per-zone `generic_thermostat` in `packages/heating.yaml`
 - [ ] NFC tags
 - [ ] CI (lint + config check), Renovate for image bumps

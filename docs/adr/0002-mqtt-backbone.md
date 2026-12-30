@@ -1,6 +1,6 @@
 # ADR 0002: MQTT as the device integration backbone
 
-- **Status:** Accepted
+- **Status:** Accepted. The Zigbee part is amended by [ADR 0003](0003-hue-bridge-for-zigbee-lights.md): lights stay on the Hue Bridge for now.
 - **Date:** 2026-12-30
 
 ## Context

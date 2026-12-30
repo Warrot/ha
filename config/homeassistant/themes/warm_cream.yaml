@@ -1,0 +1,61 @@
+---
+# Warm, soft light theme: cream background, rounded cards with soft shadows,
+# amber accents. Includes Mushroom card variables (mush-*).
+warm-cream:
+  # Base palette
+  primary-color: "#F5A524"
+  accent-color: "#F5A524"
+  primary-text-color: "#2A2521"
+  secondary-text-color: "#7D7369"
+  disabled-text-color: "#B3AAA0"
+  divider-color: "rgba(120, 95, 70, 0.10)"
+  state-icon-color: "#8A7F74"
+  state-light-active-color: "#F5A524"
+
+  # Backgrounds
+  primary-background-color: "#EEE8E0"
+  secondary-background-color: "#E6DED4"
+  lovelace-background: "linear-gradient(180deg, #F4EFE8 0%, #E5DCD1 100%) fixed"
+  app-header-background-color: "#F4EFE8"
+  app-header-text-color: "#2A2521"
+  sidebar-background-color: "#F1EBE3"
+
+  # Cards
+  card-background-color: "#F9F6F1"
+  ha-card-background: "rgba(250, 247, 242, 0.92)"
+  ha-card-border-radius: "28px"
+  ha-card-border-width: "0px"
+  ha-card-box-shadow: "0 12px 32px rgba(120, 95, 70, 0.10), 0 1px 2px rgba(120, 95, 70, 0.06)"
+
+  # Mushroom: cards
+  mush-card-primary-font-size: "15px"
+  mush-card-primary-font-weight: "600"
+  mush-card-secondary-font-size: "12px"
+  mush-icon-border-radius: "50%"
+  mush-icon-size: "42px"
+  mush-control-border-radius: "14px"
+  mush-control-height: "38px"
+  mush-spacing: "14px"
+  mush-rgb-state-light: "245, 165, 36"
+  mush-rgb-amber: "245, 165, 36"
+  mush-rgb-orange: "240, 130, 40"
+  mush-rgb-disabled: "190, 180, 170"
+
+  # Mushroom: chips (pill-shaped status row)
+  mush-chip-height: "46px"
+  mush-chip-padding: "0 16px"
+  mush-chip-spacing: "10px"
+  mush-chip-border-radius: "999px"
+  mush-chip-border-width: "0px"
+  mush-chip-background: "rgba(250, 247, 242, 0.92)"
+  mush-chip-box-shadow: "0 8px 24px rgba(120, 95, 70, 0.10)"
+  mush-chip-font-size: "14px"
+  mush-chip-icon-size: "1.3em"
+
+  # Mushroom: titles (greeting + clock)
+  mush-title-font-size: "38px"
+  mush-title-font-weight: "700"
+  mush-title-line-height: "1.15"
+  mush-subtitle-font-size: "15px"
+  mush-subtitle-font-weight: "500"
+  mush-subtitle-color: "#7D7369"

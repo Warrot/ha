@@ -1,0 +1,49 @@
+---
+# Lighting: groups and "mood" scripts used by the dashboard.
+# Lights are Hue/IKEA bulbs on the Philips Hue Bridge (docs/adr/0003).
+
+light:
+  - platform: group
+    name: All lights
+    unique_id: all_lights_group
+    entities:
+      - light.kontor_flower_pow_stue
+      - light.kontor_spisebord
+
+script:
+  lights_evening:
+    alias: Evening
+    icon: mdi:weather-sunset
+    description: Dim, warm light for the evening.
+    sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.all_lights
+        data:
+          brightness_pct: 35
+          color_temp_kelvin: 2300
+          transition: 2
+
+  lights_bright:
+    alias: Bright
+    icon: mdi:white-balance-sunny
+    description: Full, neutral light.
+    sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.all_lights
+        data:
+          brightness_pct: 100
+          color_temp_kelvin: 4000
+          transition: 1
+
+  lights_all_off:
+    alias: All off
+    icon: mdi:power
+    description: Turn off all lights.
+    sequence:
+      - action: light.turn_off
+        target:
+          entity_id: light.all_lights
+        data:
+          transition: 2

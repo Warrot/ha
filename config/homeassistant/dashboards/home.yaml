@@ -1,0 +1,171 @@
+---
+# "Home" dashboard. Requires HACS + Mushroom (docs/adr/0004).
+# Entities used:
+#   weather.forecast_home              Met.no (created at onboarding)
+#   light.kontor_flower_pow_stue       Hue bridge
+#   light.kontor_spisebord             Hue bridge
+#   light.all_lights                   group, packages/lighting.yaml
+#   script.lights_*                    packages/lighting.yaml
+title: Home
+
+views:
+  - title: Overview
+    path: overview
+    icon: mdi:home-variant
+    type: sections
+    max_columns: 3
+    theme: warm-cream
+    sections:
+      # ----------------------------------------------------------------- Header
+      - type: grid
+        column_span: 3
+        cards:
+          - type: horizontal-stack
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-title-card
+                title: >-
+                  {% set h = now().hour %}
+                  {% if 5 <= h < 12 %}Good morning
+                  {%- elif 12 <= h < 18 %}Good afternoon
+                  {%- elif 18 <= h < 23 %}Good evening
+                  {%- else %}Good night{% endif %}, {{ user }}.
+                subtitle: >-
+                  {% set n = states.light
+                     | rejectattr('entity_id', 'eq', 'light.all_lights')
+                     | selectattr('state', 'eq', 'on') | list | count %}
+                  {{ now().strftime('%A %-d %B') }} ·
+                  {{ 'No lights on' if n == 0 else (n ~ ' light' ~ ('s' if n > 1 else '') ~ ' on') }}
+              - type: custom:mushroom-title-card
+                alignment: end
+                title: "{{ now().strftime('%H:%M') }}"
+
+          # Status chips
+          - type: custom:mushroom-chips-card
+            grid_options:
+              columns: full
+            chips:
+              - type: template
+                icon: mdi:lightbulb-group
+                icon_color: >-
+                  {{ 'amber' if is_state('light.all_lights', 'on') else 'disabled' }}
+                content: >-
+                  {% set n = expand('light.all_lights')
+                     | selectattr('state', 'eq', 'on') | list | count %}
+                  {{ 'All lights off' if n == 0 else (n ~ ' on · tap to turn off') }}
+                tap_action:
+                  action: perform-action
+                  perform_action: script.turn_on
+                  target:
+                    entity_id: script.lights_all_off
+              - type: weather
+                entity: weather.forecast_home
+                show_conditions: true
+                show_temperature: true
+                tap_action:
+                  action: more-info
+              - type: template
+                icon: >-
+                  {{ 'mdi:weather-sunset-down' if is_state('sun.sun', 'above_horizon')
+                     else 'mdi:weather-sunset-up' }}
+                icon_color: orange
+                content: >-
+                  {% if is_state('sun.sun', 'above_horizon') %}
+                    Sunset {{ as_timestamp(state_attr('sun.sun', 'next_setting')) | timestamp_custom('%H:%M') }}
+                  {% else %}
+                    Sunrise {{ as_timestamp(state_attr('sun.sun', 'next_rising')) | timestamp_custom('%H:%M') }}
+                  {% endif %}
+
+      # ---------------------------------------------------------------- Weather
+      - type: grid
+        column_span: 2
+        cards:
+          - type: weather-forecast
+            entity: weather.forecast_home
+            show_current: true
+            show_forecast: true
+            forecast_type: hourly
+            secondary_info_attribute: wind_speed
+            grid_options:
+              columns: 6
+          - type: weather-forecast
+            entity: weather.forecast_home
+            show_current: false
+            show_forecast: true
+            forecast_type: daily
+            grid_options:
+              columns: 6
+
+      # ------------------------------------------------------------------ Moods
+      - type: grid
+        column_span: 1
+        cards:
+          - type: heading
+            heading: Moods
+            heading_style: title
+          - &mood
+            type: custom:mushroom-template-card
+            primary: Evening
+            secondary: Warm & dim
+            icon: mdi:weather-sunset
+            icon_color: orange
+            grid_options:
+              columns: 12
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_on
+              target:
+                entity_id: script.lights_evening
+          - <<: *mood
+            primary: Bright
+            secondary: Full light
+            icon: mdi:white-balance-sunny
+            icon_color: amber
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_on
+              target:
+                entity_id: script.lights_bright
+          - <<: *mood
+            primary: All off
+            secondary: Turn off every light
+            icon: mdi:power
+            icon_color: disabled
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_on
+              target:
+                entity_id: script.lights_all_off
+
+      # ----------------------------------------------------------------- Lights
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Lights
+            heading_style: title
+            badges:
+              - type: entity
+                entity: light.all_lights
+                show_state: true
+                show_icon: false
+          - &light
+            type: custom:mushroom-light-card
+            entity: light.kontor_flower_pow_stue
+            name: Flowerpot
+            icon: mdi:lamp
+            show_brightness_control: true
+            collapsible_controls: false
+            use_light_color: false
+            fill_container: true
+            grid_options:
+              columns: 4
+          - <<: *light
+            entity: light.kontor_spisebord
+            name: Dining table
+            icon: mdi:ceiling-light
+          - <<: *light
+            entity: light.all_lights
+            name: All lights
+            icon: mdi:lightbulb-group
