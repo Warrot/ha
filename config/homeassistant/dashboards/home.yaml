@@ -53,6 +53,92 @@ button_card_templates:
           card:
             - opacity: 0.4
 
+  # --- Listening card -------------------------------------------------------
+  # Provides variables.player: the media player the card controls.
+  media_focus:
+    triggers_update: all
+    variables:
+      player: |
+        [[[
+          const ps = Object.values(states).filter((s) => s.entity_id.startsWith('media_player.')
+            && !['unavailable', 'unknown'].includes(s.state));
+          const pick = states['input_text.media_focus']?.state;
+          const p = ps.find((s) => s.entity_id === pick) || ps.find((s) => s.state === 'playing')
+            || ps.find((s) => !s.entity_id.startsWith('media_player.spotify')) || ps[0];
+          return p ? p.entity_id : '';
+        ]]]
+
+  # Round transport button (icon only).
+  media_button:
+    show_name: false
+    show_state: false
+    styles:
+      card:
+        - background: none
+        - box-shadow: none
+        - border: none
+        - padding: 0
+        - width: fit-content
+        - overflow: visible
+      img_cell:
+        - width: 46px
+        - height: 46px
+        - border-radius: 50%
+        - background: rgba(120, 95, 70, 0.07)
+      icon:
+        - width: 22px
+        - color: var(--primary-text-color)
+
+  media_button_small:
+    styles:
+      img_cell:
+        - width: 36px
+        - height: 36px
+      icon:
+        - width: 18px
+
+  # Pill for one entry of the player's source_list (variables.idx). Hidden if absent;
+  # amber when it's the current source.
+  media_source:
+    show_icon: false
+    show_state: false
+    name: |
+      [[[ return (states[variables.player]?.attributes?.source_list || [])[variables.idx] || ''; ]]]
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target:
+        entity_id: "[[[ return variables.player; ]]]"
+      data:
+        source: |
+          [[[ return (states[variables.player]?.attributes?.source_list || [])[variables.idx] || ''; ]]]
+    styles:
+      card:
+        - padding: 8px 14px
+        - border-radius: 999px
+        - box-shadow: none
+        - border: none
+        - display: |
+            [[[ return (states[variables.player]?.attributes?.source_list || [])[variables.idx] ? 'block' : 'none'; ]]]
+        - background: |
+            [[[
+              const a = states[variables.player]?.attributes || {};
+              const src = (a.source_list || [])[variables.idx];
+              return src && a.source === src ? '#F5A524' : 'rgba(120, 95, 70, 0.07)';
+            ]]]
+      grid:
+        - grid-template-areas: '"i n"'
+        - grid-template-columns: auto 1fr
+        - column-gap: 6px
+      icon:
+        - width: 16px
+      name:
+        - font-size: 12px
+        - font-weight: 600
+        - white-space: nowrap
+        - overflow: hidden
+        - text-overflow: ellipsis
+
 views:
   - title: Overview
     path: overview
@@ -238,15 +324,15 @@ views:
                 ]]]
 
       # -------------------------------------------------------------- Listening
-      # One card for all media players (Sonos, Spotify, ...), discovered automatically.
-      # Tabs choose the player (stored in input_text.media_focus, packages/media.yaml).
-      # Controls call HA services directly from the card.
+      # One card for the media player (Sonos, Spotify, ...), picked automatically:
+      # input_text.media_focus if set, else whatever is playing, else the first non-Spotify player.
+      # All controls are nested button-cards using tap_action (templates: media_*).
       - type: grid
         column_span: 1
         cards:
           - type: custom:button-card
+            template: media_focus
             entity: input_text.media_focus
-            triggers_update: all
             show_name: false
             show_icon: false
             show_state: false
@@ -257,32 +343,22 @@ views:
                 - padding: 22px
                 - cursor: default
               grid:
-                - grid-template-areas: '"body"'
+                - grid-template-areas: '"head head head" "prev play next" "vdn vol vup" "favs favs favs" "browse browse browse"'
+                - grid-template-columns: 1fr 1fr 1fr
+                - row-gap: 14px
               custom_fields:
-                body: [justify-self: stretch, text-align: left]
+                head: [justify-self: stretch, text-align: left]
+                prev: [justify-self: end]
+                next: [justify-self: start]
+                vol: [justify-self: stretch]
+                favs: [justify-self: stretch]
             custom_fields:
-              body: |
+              # Read-only: title, artwork, track info.
+              head: |
                 [[[
-                  const players = Object.values(states)
-                    .filter((s) => s.entity_id.startsWith('media_player.') && !['unavailable', 'unknown'].includes(s.state));
-                  if (!players.length) return '<div style="font-size:22px;font-weight:700">Listening</div>No media players found';
-                  const p = players.find((s) => s.entity_id === entity?.state)
-                         || players.find((s) => s.state === 'playing') || players[0];
-                  const a = p.attributes, id = p.entity_id;
-                  const isSpotify = id.startsWith('media_player.spotify');
-                  // Build an inline handler that calls a HA service with JSON data (safe quoting).
-                  const enc = (v) => encodeURIComponent(v).replace(/'/g, '%27');
-                  const call = (domain, service, data) => `document.querySelector('home-assistant').hass.callService('${domain}','${service}',`
-                    + `JSON.parse(decodeURIComponent('${enc(JSON.stringify(data))}')))`;
-                  const nameOf = (s) => (s.attributes.friendly_name || s.entity_id).replace(/^Spotify\s+/i, 'Spotify ');
-                  const iconOf = (s) => s.entity_id.startsWith('media_player.spotify') ? 'mdi:spotify'
-                    : s.attributes.device_class === 'tv' ? 'mdi:television' : 'mdi:speaker';
-                  const tabs = players.slice(0, 4).map((s) => {
-                    const sel = s.entity_id === id;
-                    return `<div class="tab${sel ? ' sel' : ''}" onclick="${call('input_text', 'set_value', {entity_id: 'input_text.media_focus', value: s.entity_id})}">
-                        <ha-icon icon="${iconOf(s)}" style="--mdc-icon-size:22px"></ha-icon>
-                        <span>${nameOf(s)}${s.state === 'playing' ? ' <span style="color:#F5A524">●</span>' : ''}</span></div>`;
-                  }).join('');
+                  const p = states[variables.player];
+                  if (!p) return '<div style="font-size:22px;font-weight:700">Listening</div><div>No media player found</div>';
+                  const a = p.attributes;
                   const playing = p.state === 'playing';
                   const title = a.media_title || (playing ? 'Playing' : 'Nothing playing');
                   const sub = [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') || a.source || a.app_name || '';
@@ -291,56 +367,126 @@ views:
                          box-shadow:0 10px 24px rgba(120,95,70,0.25)">`
                     : `<div style="width:104px;height:104px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;
                          background:linear-gradient(160deg,#F7B267,#C0574B 60%,#5B3A55)"><ha-icon icon="mdi:music" style="--mdc-icon-size:40px;color:#fff"></ha-icon></div>`;
-                  const vol = a.volume_level != null ? Math.round(a.volume_level * 100) : null;
-                  const volume = vol == null ? '' : `
-                    <div style="display:flex;align-items:center;gap:10px;margin-top:18px">
-                      <ha-icon class="ibtn" icon="${a.is_volume_muted ? 'mdi:volume-off' : 'mdi:volume-high'}"
-                        onclick="${call('media_player', 'volume_mute', {entity_id: id, is_volume_muted: !a.is_volume_muted})}"></ha-icon>
-                      <input type="range" min="0" max="100" value="${vol}" class="vol"
-                        oninput="this.nextElementSibling.textContent=this.value+'%'"
-                        onchange="document.querySelector('home-assistant').hass.callService('media_player','volume_set',{entity_id:'${id}',volume_level:this.value/100})">
-                      <span style="font-size:13px;color:var(--secondary-text-color);width:38px;text-align:right">${vol}%</span>
-                    </div>`;
-                  const sources = (a.source_list || []).slice(0, 8);
-                  const chips = !sources.length ? '' : `
-                    <div style="font-size:12px;color:var(--secondary-text-color);margin:16px 0 8px">${isSpotify ? 'Play on' : 'Favourites'}</div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px">${sources.map((src) =>
-                      `<span class="chip${a.source === src ? ' sel' : ''}" onclick="${call('media_player', 'select_source', {entity_id: id, source: src})}">${src}</span>`).join('')}</div>`;
-                  const nav = "history.pushState(null,'','/media-browser');window.dispatchEvent(new CustomEvent('location-changed'))";
-                  return `<style>
-                      .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border-radius:16px;
-                             font-size:12px; font-weight:600; cursor:pointer; color:var(--secondary-text-color); text-align:center; min-width:0; }
-                      .tab span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
-                      .tab.sel { background:#fff; color:var(--primary-text-color); box-shadow:0 4px 14px rgba(120,95,70,0.12); }
-                      .ctl { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-                             cursor:pointer; background:rgba(120,95,70,0.07); }
-                      .ctl.big { width:64px; height:64px; background:#fff; box-shadow:0 8px 20px rgba(120,95,70,0.18); }
-                      .ibtn { cursor:pointer; color:var(--secondary-text-color); --mdc-icon-size:20px; }
-                      .vol { flex:1; accent-color:#F5A524; cursor:pointer; }
-                      .chip { font-size:12px; font-weight:600; padding:6px 12px; border-radius:999px; cursor:pointer;
-                              background:rgba(120,95,70,0.07); }
-                      .chip.sel { background:#F5A524; color:#2A2521; }
-                    </style>
-                    <div style="font-size:22px;font-weight:700;margin-bottom:12px">Listening</div>
-                    ${players.length > 1 ? `<div style="display:flex;gap:4px;padding:4px;border-radius:20px;background:rgba(120,95,70,0.06)">${tabs}</div>` : ''}
-                    <div style="display:flex;align-items:center;gap:18px;margin-top:20px">
-                      ${art}
-                      <div style="min-width:0">
-                        <div style="font-size:18px;font-weight:700;line-height:1.25">${title}</div>
-                        <div style="font-size:13px;color:var(--secondary-text-color);margin-top:4px">${sub}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex;align-items:center;justify-content:center;gap:22px;margin-top:20px">
-                      <div class="ctl" onclick="${call('media_player', 'media_previous_track', {entity_id: id})}"><ha-icon icon="mdi:skip-previous"></ha-icon></div>
-                      <div class="ctl big" onclick="${call('media_player', 'media_play_pause', {entity_id: id})}"><ha-icon icon="${playing ? 'mdi:pause' : 'mdi:play'}" style="--mdc-icon-size:30px"></ha-icon></div>
-                      <div class="ctl" onclick="${call('media_player', 'media_next_track', {entity_id: id})}"><ha-icon icon="mdi:skip-next"></ha-icon></div>
-                    </div>
-                    ${volume}
-                    ${chips}
-                    <div style="text-align:center;margin-top:16px">
-                      <span class="chip" onclick="${nav}"><ha-icon icon="mdi:music-box-multiple" style="--mdc-icon-size:15px"></ha-icon> Browse music</span>
-                    </div>`;
+                  return `<div style="display:flex;justify-content:space-between;align-items:baseline">
+                            <span style="font-size:22px;font-weight:700">Listening</span>
+                            <span style="font-size:12px;color:var(--secondary-text-color)">${a.friendly_name || ''}${playing ? ' <span style="color:#F5A524">●</span>' : ''}</span>
+                          </div>
+                          <div style="display:flex;align-items:center;gap:18px;margin-top:18px">
+                            ${art}
+                            <div style="min-width:0">
+                              <div style="font-size:18px;font-weight:700;line-height:1.25">${title}</div>
+                              <div style="font-size:13px;color:var(--secondary-text-color);margin-top:4px">${sub}</div>
+                            </div>
+                          </div>`;
                 ]]]
+              prev:
+                card:
+                  type: custom:button-card
+                  template: [media_focus, media_button]
+                  icon: mdi:skip-previous
+                  tap_action:
+                    action: perform-action
+                    perform_action: media_player.media_previous_track
+                    target:
+                      entity_id: "[[[ return variables.player ]]]"
+              play:
+                card:
+                  type: custom:button-card
+                  template: [media_focus, media_button]
+                  icon: "[[[ return states[variables.player]?.state === 'playing' ? 'mdi:pause' : 'mdi:play'; ]]]"
+                  styles:
+                    img_cell:
+                      - width: 64px
+                      - height: 64px
+                      - background: "#fff"
+                      - box-shadow: 0 8px 20px rgba(120, 95, 70, 0.18)
+                    icon:
+                      - width: 30px
+                  tap_action:
+                    action: perform-action
+                    perform_action: media_player.media_play_pause
+                    target:
+                      entity_id: "[[[ return variables.player ]]]"
+              next:
+                card:
+                  type: custom:button-card
+                  template: [media_focus, media_button]
+                  icon: mdi:skip-next
+                  tap_action:
+                    action: perform-action
+                    perform_action: media_player.media_next_track
+                    target:
+                      entity_id: "[[[ return variables.player ]]]"
+              vdn:
+                card:
+                  type: custom:button-card
+                  template: [media_focus, media_button, media_button_small]
+                  icon: mdi:volume-minus
+                  tap_action:
+                    action: perform-action
+                    perform_action: media_player.volume_down
+                    target:
+                      entity_id: "[[[ return variables.player ]]]"
+              # Read-only volume bar + %.
+              vol: |
+                [[[
+                  const v = states[variables.player]?.attributes?.volume_level;
+                  if (v == null) return '';
+                  const pct = Math.round(v * 100);
+                  return `<div style="display:flex;align-items:center;gap:10px">
+                            <div style="flex:1;height:6px;border-radius:3px;background:rgba(120,95,70,0.12);overflow:hidden">
+                              <div style="width:${pct}%;height:100%;background:#F5A524;border-radius:3px"></div>
+                            </div>
+                            <span style="font-size:13px;color:var(--secondary-text-color);width:36px;text-align:right">${pct}%</span>
+                          </div>`;
+                ]]]
+              vup:
+                card:
+                  type: custom:button-card
+                  template: [media_focus, media_button, media_button_small]
+                  icon: mdi:volume-plus
+                  tap_action:
+                    action: perform-action
+                    perform_action: media_player.volume_up
+                    target:
+                      entity_id: "[[[ return variables.player ]]]"
+              # Up to 4 sources: Sonos favourites, or Spotify devices ("Play on").
+              favs:
+                card:
+                  type: grid
+                  columns: 2
+                  square: false
+                  cards:
+                    - type: custom:button-card
+                      template: [media_focus, media_source]
+                      variables:
+                        idx: 0
+                    - type: custom:button-card
+                      template: [media_focus, media_source]
+                      variables:
+                        idx: 1
+                    - type: custom:button-card
+                      template: [media_focus, media_source]
+                      variables:
+                        idx: 2
+                    - type: custom:button-card
+                      template: [media_focus, media_source]
+                      variables:
+                        idx: 3
+              browse:
+                card:
+                  type: custom:button-card
+                  template: media_source
+                  name: Browse music
+                  icon: mdi:music-box-multiple
+                  show_icon: true
+                  styles:
+                    card:
+                      - display: block
+                      - justify-self: center
+                  tap_action:
+                    action: navigate
+                    navigation_path: /media-browser
 
       # ------------------------------------------------------------------ Moods
       - type: grid

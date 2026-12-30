@@ -4,10 +4,10 @@
 
 sonos:
   media_player:
-    # Speaker address given directly, because SSDP discovery doesn't reach HA inside
-    # WSL2/Docker. Give the speaker a fixed IP (DHCP reservation) in the router.
-    hosts:
-      - 192.168.1.48
+    # Speakers are found by automatic discovery (works on the Pi and on WSL2 with
+    # mirrored networking). Only if discovery fails, list them here:
+    # hosts:
+    #   - 192.168.1.48
     # The speaker pushes live updates to HA on port 1400. If HA runs somewhere the
     # speaker can't reach directly (WSL2 with mirrored networking: use the Windows
     # LAN IP), set the address HA should give the speaker. Without it, HA falls back
