@@ -36,12 +36,13 @@ The **Home** dashboard (`config/homeassistant/dashboards/home.yaml`) uses the th
 | Frontend card | Used for |
 |---|---|
 | Mushroom (`piitaya/lovelace-mushroom`) | greeting/clock, chips, moods, light cards |
+| button-card (`custom-cards/button-card`) | car card (fully custom layout) |
 
 Community cards are installed with HA's built-in **Marketplace** (HA 2026.11+, replaces HACS; [docs](https://www.home-assistant.io/integrations/marketplace)). It needs no setup. One-time steps on each host:
 
 1. Make sure `config/homeassistant/www/` existed when HA started (`make init` creates it). Otherwise Marketplace raises a repair asking you to restart first.
 2. Go to **Settings → Marketplace** and accept the community-content warning (first time only).
-3. Search for **Mushroom**, open it, select **Install**, and confirm the version.
+3. Search for **Mushroom** and **button-card**, open each one, select **Install**, and confirm the version.
 4. Reload the browser (Ctrl+Shift+R), then click **Home** in the sidebar.
 
 Marketplace downloads cards to `www/community/` and registers them as dashboard resources automatically, because we don't manage resources in YAML. Updates appear under **Settings → Updates**.
