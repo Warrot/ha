@@ -13,6 +13,6 @@ Use **Home Assistant Container** orchestrated by **Docker Compose**. One `compos
 
 ## Consequences
 - **Upside:** the whole stack is declarative and in git. Dev and prod are identical, and the stack runs on any Docker host. Upgrades are explicit and easy to roll back by changing a tag.
-- **Downside:** there's no add-on store or Supervisor. We manage extra services ourselves and install HACS manually if we want it. HA's built-in backups cover HA only, so `make backup` covers the rest.
+- **Downside:** there's no add-on store or Supervisor. We manage extra services ourselves. Community cards come from the Marketplace integration (ADR 0004). HA's built-in backups cover HA only, so `make backup` covers the rest.
 - Hardware-dependent services sit behind Compose profiles so the core stack runs without dongles.
 - `network_mode: host` is needed for discovery. On WSL2 this requires mirrored networking to reach LAN devices.

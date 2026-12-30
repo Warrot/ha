@@ -31,7 +31,7 @@ frontend:
   themes: !include_dir_merge_named themes
 
 # YAML dashboards, versioned in git. Card resources (Mushroom etc.) are installed
-# and registered by HACS — see docs/adr/0004-hacs-mushroom-dashboards.md.
+# and registered via the Marketplace integration — see docs/adr/0004-yaml-dashboards-mushroom.md.
 lovelace:
   dashboards:
     dashboard-home:

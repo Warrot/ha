@@ -1,5 +1,5 @@
 ---
-# "Home" dashboard. Requires HACS + Mushroom (docs/adr/0004).
+# "Home" dashboard. Requires the Mushroom cards (installed via Marketplace, docs/adr/0004).
 # Entities used:
 #   weather.forecast_home              Met.no (created at onboarding)
 #   light.kontor_flower_pow_stue       Hue bridge

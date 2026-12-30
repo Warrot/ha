@@ -18,6 +18,7 @@ config/homeassistant/deps/
 config/homeassistant/backups/
 config/homeassistant/blueprints/
 config/homeassistant/custom_components/
+config/homeassistant/custom_templates/
 config/homeassistant/www/
 config/homeassistant/.ha_run.lock
 

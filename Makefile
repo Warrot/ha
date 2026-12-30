@@ -22,7 +22,7 @@ init: ## Create local files (.env, secrets) from *.example templates if missing
 	  src=$${pair%%:*}; dst=$${pair##*:}; \
 	  if [ -f "$$dst" ]; then echo "exists:  $$dst"; else cp "$$src" "$$dst" && echo "created: $$dst"; fi; \
 	done
-	@mkdir -p config/mosquitto/data
+	@mkdir -p config/mosquitto/data config/homeassistant/www
 	@echo "Next: edit .env (MQTT_PASSWORD!), then run 'make mqtt-user'."
 
 up: ## Start core stack (Home Assistant + Mosquitto)

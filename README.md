@@ -29,24 +29,33 @@ With a Zigbee dongle attached: set `ZIGBEE_DEVICE` in `.env` (and `serial.adapte
 
 Run `make help` to see all targets.
 
-## Dashboards (HACS + Mushroom)
+## Dashboards (Mushroom cards)
 
-The **Home** dashboard (`config/homeassistant/dashboards/home.yaml`) uses the theme `themes/warm_cream.yaml` and these HACS frontend cards:
+The **Home** dashboard (`config/homeassistant/dashboards/home.yaml`) uses the theme `themes/warm_cream.yaml` and these community frontend cards:
 
-| HACS frontend card | Used for |
+| Frontend card | Used for |
 |---|---|
 | Mushroom (`piitaya/lovelace-mushroom`) | greeting/clock, chips, moods, light cards |
 
-One-time setup on each host:
+Community cards are installed with HA's built-in **Marketplace** (HA 2026.11+, replaces HACS; [docs](https://www.home-assistant.io/integrations/marketplace)). It needs no setup. One-time steps on each host:
 
-1. Install HACS into the container, then restart HA:
-   ```bash
-   docker exec -it homeassistant bash -c "wget -O - https://get.hacs.xyz | bash -"
-   make restart
-   ```
-2. In HA, go to Settings → Devices & services → Add integration → **HACS**, and log in with GitHub when asked.
-3. Open HACS, search for **Mushroom**, download it, and reload the browser (Ctrl+Shift+R).
-4. Click **Home** in the sidebar.
+1. Make sure `config/homeassistant/www/` existed when HA started (`make init` creates it). Otherwise Marketplace raises a repair asking you to restart first.
+2. Go to **Settings → Marketplace** and accept the community-content warning (first time only).
+3. Search for **Mushroom**, open it, select **Install**, and confirm the version.
+4. Reload the browser (Ctrl+Shift+R), then click **Home** in the sidebar.
+
+Marketplace downloads cards to `www/community/` and registers them as dashboard resources automatically, because we don't manage resources in YAML. Updates appear under **Settings → Updates**.
+
+Where Marketplace puts things, and how git treats them:
+
+| Content | Folder | Git |
+|---|---|---|
+| Dashboard cards | `www/community/` | ignored |
+| Integrations | `custom_components/` | ignored |
+| Templates | `custom_templates/` | ignored |
+| Themes | `themes/` | shared with our own themes. Don't commit Marketplace themes unless you mean to |
+
+All Marketplace content is runtime state. On a new host, reinstall it from the table at the top of this section, or restore a backup.
 
 After editing dashboard YAML, refresh the browser. After editing `configuration.yaml`, themes or packages, run `make check`, then either `make restart` or reload from Developer tools → YAML.
 
