@@ -117,6 +117,10 @@ Runtime state is protected by **backups**, not git. Use `make backup` for a tarb
 3. `git clone` this repo, then `make init`. Copy `.env` and `secrets.yaml` over securely, or restore them from a backup.
 4. Set `ZIGBEE_DEVICE=/dev/serial/by-id/...`, then run `make mqtt-user up-zigbee`.
 5. To migrate state from dev, restore a `make backup` tarball, or an HA backup through the UI.
+6. Things not in git that a fresh clone lacks (a backup restore covers them):
+   - Marketplace items (Mushroom, button-card, SpotifyPlus + card): reinstall via Settings → Marketplace.
+   - `config/homeassistant/.storage/spotifyplus_tokens.json`: the Spotify Desktop token for waking the Sonos (see SpotifyPlus wiki, "Spotify Desktop Player Authentication Configuration"). Secret, never commit.
+7. In `packages/media.yaml`, remove `advertise_addr`. It's the Windows LAN IP and only needed under WSL.
 
 ## Open items / known issues
 
@@ -126,8 +130,8 @@ Tracked here until they're resolved. Remove each item once it's done.
 - [x] **Image tags** in `.env.example` confirmed working.
 - [ ] **Corporate dev machine can't pull images.** Container registries (`registry-1.docker.io`, `ghcr.io`, `quay.io`) are blocked there: the TLS handshake is reset, while other HTTPS sites work. Run the stack on another machine or the Pi for now. Fix options are below.
 - [ ] **Pin `YAMLLINT_IMAGE`** in the Makefile. It currently uses `:latest`; check the pulled version with `docker run --rm cytopia/yamllint --version`.
-- [ ] **WSL2 discovery:** enable mirrored networking to discover real LAN devices (see "Local development on WSL2").
-- [ ] **Sonos live updates on WSL2:** HA reaches the speaker (192.168.1.48, set in `packages/media.yaml`), but the speaker can't push events back through WSL's NAT, so HA polls instead. For instant updates, enable mirrored networking, allow inbound TCP 1400 in the Windows firewall, and set `advertise_addr` to the Windows LAN IP. Not needed on the Pi.
+- [x] **WSL2 discovery:** enable mirrored networking to discover real LAN devices (see "Local development on WSL2").
+- [x] **Sonos live updates on WSL2:** solved with mirrored networking, inbound TCP 1400 allowed in the Windows firewall, and `advertise_addr` set to the Windows LAN IP in `packages/media.yaml`. Remove `advertise_addr` on the Pi.
 - [ ] **WSL2 USB:** install `usbipd-win` before testing the Zigbee/RF dongles.
 - [ ] **Pi:** boot from an SSD, not an SD card.
 - [x] **First commit** of the scaffold.

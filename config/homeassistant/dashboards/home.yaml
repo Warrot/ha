@@ -301,12 +301,14 @@ views:
                 - padding: 22px
                 - cursor: default
               grid:
-                - grid-template-areas: '"head head head" "ctl ctl ctl" "vdn vol vup"'
-                - grid-template-columns: auto 1fr auto
+                - grid-template-areas: '"head head rad srch" "ctl ctl ctl ctl" "vdn vol vol vup"'
+                - grid-template-columns: auto 1fr auto auto
                 - row-gap: 16px
                 - column-gap: 12px
               custom_fields:
                 head: [justify-self: stretch, text-align: left]
+                rad: [align-self: start]
+                srch: [align-self: start]
                 ctl: [justify-self: stretch]
                 vol: [justify-self: stretch]
             custom_fields:
@@ -351,6 +353,28 @@ views:
                             </div>
                           </div>`;
                 ]]]
+              # Switch to radio (first preset); prev/next then cycles the stations.
+              rad:
+                card:
+                  type: custom:button-card
+                  template: [speaker, media_button, media_button_small]
+                  icon: mdi:radio
+                  tap_action:
+                    action: perform-action
+                    perform_action: media_player.select_source
+                    target:
+                      entity_id: "[[[ return variables.speaker; ]]]"
+                    data:
+                      source: "[[[ return variables.presets[0]; ]]]"
+              # Opens the Spotify search subview.
+              srch:
+                card:
+                  type: custom:button-card
+                  template: [media_button, media_button_small]
+                  icon: mdi:magnify
+                  tap_action:
+                    action: navigate
+                    navigation_path: /dashboard-home/spotify
               # previous / play-pause / next, evenly spaced.
               ctl:
                 card:
@@ -423,35 +447,6 @@ views:
                     perform_action: media_player.volume_up
                     target:
                       entity_id: "[[[ return variables.speaker; ]]]"
-
-      # ---------------------------------------------------------------- Spotify
-      # SpotifyPlus card (Marketplace): browse/search Spotify and start playback.
-      # Only non-default options are listed; see the card's editor for the rest.
-      # Playback controls live in the Speaker card, so this opens on search.
-      - type: grid
-        column_span: 2
-        cards:
-          - type: custom:spotifyplus-card
-            cardUniqueId: 94df2b1e-9968-4a1e-844c-f978a6622d3e
-            entity: media_player.spotifyplus_warrot
-            title: Spotify
-            sections:
-              - searchmedia
-              - playlistfavorites
-              - recents
-              - trackfavorites
-              - player
-              - devices
-            sectionDefault: searchmedia
-            searchMediaBrowserSearchTypes:
-              - Tracks
-              - Artists
-              - Albums
-              - Playlists
-            searchMediaBrowserItemsHideSubTitle: false
-            playerHeaderTitle: "{player.source}"
-            playerHeaderArtistTrack: "{player.media_artist} - {player.media_title}"
-            playerHeaderAlbum: "{player.media_album_name} {player.sp_playlist_name_title}"
 
       # ------------------------------------------------------------------ Moods
       - type: grid
@@ -805,3 +800,42 @@ views:
                             <span style="color:#2E9E57">●</span> Cheapest ${when(lo.t)} (${fmt(lo.p)})
                             &nbsp; <span style="color:#E5533D">●</span> Priciest ${when(hi.t)} (${fmt(hi.p)})${tm}</div>`;
                 ]]]
+
+  # Subview opened from the search button on the Speaker card (not in the tab bar).
+  - title: Spotify
+    path: spotify
+    icon: mdi:spotify
+    subview: true
+    back_path: /dashboard-home/overview
+    type: sections
+    max_columns: 2
+    theme: warm-cream
+    sections:
+      # ---------------------------------------------------------------- Spotify
+      # SpotifyPlus card (Marketplace): browse/search Spotify and start playback.
+      # Only non-default options are listed; see the card's editor for the rest.
+      # Playback controls live in the Speaker card on Overview.
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:spotifyplus-card
+            cardUniqueId: 94df2b1e-9968-4a1e-844c-f978a6622d3e
+            entity: media_player.spotifyplus_warrot
+            title: Spotify
+            sections:
+              - searchmedia
+              - playlistfavorites
+              - recents
+              - trackfavorites
+              - player
+              - devices
+            sectionDefault: searchmedia
+            searchMediaBrowserSearchTypes:
+              - Tracks
+              - Artists
+              - Albums
+              - Playlists
+            searchMediaBrowserItemsHideSubTitle: false
+            playerHeaderTitle: "{player.source}"
+            playerHeaderArtistTrack: "{player.media_artist} - {player.media_title}"
+            playerHeaderAlbum: "{player.media_album_name} {player.sp_playlist_name_title}"
