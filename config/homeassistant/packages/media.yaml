@@ -12,7 +12,9 @@ sonos:
     # speaker can't reach directly (WSL2 with mirrored networking: use the Windows
     # LAN IP), set the address HA should give the speaker. Without it, HA falls back
     # to polling the speaker (works, but slower updates). Not needed on the Pi.
-    # advertise_addr: 192.168.1.xx
+    # Dev machine (Windows + WSL2 mirrored networking): the Windows LAN IP.
+    # Remove or change this when moving to the Pi.
+    advertise_addr: 192.168.1.78
 
 input_text:
   # Which player the Listening card shows. Set by tapping a tab on the card.
