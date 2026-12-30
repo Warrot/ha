@@ -7,7 +7,7 @@ light:
     name: All lights
     unique_id: all_lights_group
     entities:
-      - light.kontor_flower_pow_stue
+      - light.kontor_flower_pot_stue
       - light.kontor_spisebord
 
 script:

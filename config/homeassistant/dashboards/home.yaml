@@ -2,7 +2,7 @@
 # "Home" dashboard. Requires the Mushroom cards (installed via Marketplace, docs/adr/0004).
 # Entities used:
 #   weather.forecast_home              Met.no (created at onboarding)
-#   light.kontor_flower_pow_stue       Hue bridge
+#   light.kontor_flower_pot_stue       Hue bridge
 #   light.kontor_spisebord             Hue bridge
 #   light.all_lights                   group, packages/lighting.yaml
 #   script.lights_*                    packages/lighting.yaml
@@ -152,7 +152,7 @@ views:
                 show_icon: false
           - &light
             type: custom:mushroom-light-card
-            entity: light.kontor_flower_pow_stue
+            entity: light.kontor_flower_pot_stue
             name: Flowerpot
             icon: mdi:lamp
             show_brightness_control: true
