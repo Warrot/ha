@@ -53,22 +53,19 @@ button_card_templates:
           card:
             - opacity: 0.4
 
-  # --- Listening card -------------------------------------------------------
-  # Provides variables.player: the media player the card controls.
-  media_focus:
-    triggers_update: all
+  # --- Speaker card ---------------------------------------------------------
+  # The speaker and radio presets (Sonos favourites). Presets are also listed in
+  # script.speaker_skip (packages/media.yaml); keep them in sync.
+  speaker:
+    triggers_update:
+      - media_player.bathroom_bathroom
     variables:
-      player: |
-        [[[
-          const ps = Object.values(states).filter((s) => s.entity_id.startsWith('media_player.')
-            && !['unavailable', 'unknown'].includes(s.state));
-          const pick = states['input_text.media_focus']?.state;
-          const p = ps.find((s) => s.entity_id === pick) || ps.find((s) => s.state === 'playing')
-            || ps.find((s) => !s.entity_id.startsWith('media_player.spotify')) || ps[0];
-          return p ? p.entity_id : '';
-        ]]]
+      speaker: media_player.bathroom_bathroom
+      presets:
+        - DR P8
+        - DR P6
 
-  # Round transport button (icon only).
+  # Round icon button, centred in its cell.
   media_button:
     show_name: false
     show_state: false
@@ -79,10 +76,11 @@ button_card_templates:
         - border: none
         - padding: 0
         - width: fit-content
+        - margin: 0 auto
         - overflow: visible
       img_cell:
-        - width: 46px
-        - height: 46px
+        - width: 48px
+        - height: 48px
         - border-radius: 50%
         - background: rgba(120, 95, 70, 0.07)
       icon:
@@ -92,52 +90,48 @@ button_card_templates:
   media_button_small:
     styles:
       img_cell:
-        - width: 36px
-        - height: 36px
+        - width: 38px
+        - height: 38px
       icon:
         - width: 18px
 
-  # Pill for one entry of the player's source_list (variables.idx). Hidden if absent;
-  # amber when it's the current source.
-  media_source:
-    show_icon: false
+  # Radio preset pill (variables.preset). Amber while that station is playing.
+  speaker_preset:
+    template: speaker
+    icon: mdi:radio
+    name: "[[[ return variables.preset; ]]]"
     show_state: false
-    name: |
-      [[[ return (states[variables.player]?.attributes?.source_list || [])[variables.idx] || ''; ]]]
     tap_action:
       action: perform-action
       perform_action: media_player.select_source
       target:
-        entity_id: "[[[ return variables.player; ]]]"
+        entity_id: "[[[ return variables.speaker; ]]]"
       data:
-        source: |
-          [[[ return (states[variables.player]?.attributes?.source_list || [])[variables.idx] || ''; ]]]
+        source: "[[[ return variables.preset; ]]]"
     styles:
       card:
-        - padding: 8px 14px
+        - padding: 10px 14px
         - border-radius: 999px
         - box-shadow: none
         - border: none
-        - display: |
-            [[[ return (states[variables.player]?.attributes?.source_list || [])[variables.idx] ? 'block' : 'none'; ]]]
         - background: |
             [[[
-              const a = states[variables.player]?.attributes || {};
-              const src = (a.source_list || [])[variables.idx];
-              return src && a.source === src ? '#F5A524' : 'rgba(120, 95, 70, 0.07)';
+              const a = states[variables.speaker]?.attributes || {};
+              const ch = (a.media_channel || '').toLowerCase();
+              const on = a.source === variables.preset || (ch && ch.startsWith(variables.preset.toLowerCase()));
+              return on ? '#F5A524' : 'rgba(120, 95, 70, 0.07)';
             ]]]
       grid:
         - grid-template-areas: '"i n"'
         - grid-template-columns: auto 1fr
-        - column-gap: 6px
+        - column-gap: 8px
       icon:
-        - width: 16px
+        - width: 18px
+        - color: var(--primary-text-color)
       name:
-        - font-size: 12px
+        - font-size: 13px
         - font-weight: 600
-        - white-space: nowrap
-        - overflow: hidden
-        - text-overflow: ellipsis
+        - justify-self: start
 
 views:
   - title: Overview
@@ -323,55 +317,72 @@ views:
                               align-items:center;column-gap:10px;row-gap:16px;text-align:left">${rows}</div>`;
                 ]]]
 
-      # -------------------------------------------------------------- Listening
-      # One card for the media player (Sonos, Spotify, ...), picked automatically:
-      # input_text.media_focus if set, else whatever is playing, else the first non-Spotify player.
-      # All controls are nested button-cards using tap_action (templates: media_*).
+      # ---------------------------------------------------------------- Speaker
+      # The bathroom Sonos: what's playing (Spotify or radio), play/pause, prev/next
+      # (cycles radio presets when on radio, see script.speaker_skip), volume, presets.
+      # Speaker + presets: "speaker" template at the top of this file.
       - type: grid
         column_span: 1
         cards:
           - type: custom:button-card
-            template: media_focus
-            entity: input_text.media_focus
+            template: speaker
+            entity: media_player.bathroom_bathroom
             show_name: false
             show_icon: false
             show_state: false
             tap_action:
               action: none
+            hold_action:
+              action: more-info
             styles:
               card:
                 - padding: 22px
                 - cursor: default
               grid:
-                - grid-template-areas: '"head head head" "prev play next" "vdn vol vup" "favs favs favs" "browse browse browse"'
-                - grid-template-columns: 1fr 1fr 1fr
-                - row-gap: 14px
+                - grid-template-areas: '"head head head" "ctl ctl ctl" "vdn vol vup" "pre pre pre"'
+                - grid-template-columns: auto 1fr auto
+                - row-gap: 16px
+                - column-gap: 12px
               custom_fields:
                 head: [justify-self: stretch, text-align: left]
-                prev: [justify-self: end]
-                next: [justify-self: start]
+                ctl: [justify-self: stretch]
                 vol: [justify-self: stretch]
-                favs: [justify-self: stretch]
+                pre: [justify-self: stretch]
             custom_fields:
-              # Read-only: title, artwork, track info.
+              # Read-only: title, source, artwork, track/station.
               head: |
                 [[[
-                  const p = states[variables.player];
-                  if (!p) return '<div style="font-size:22px;font-weight:700">Listening</div><div>No media player found</div>';
+                  const p = states[variables.speaker];
+                  if (!p) return `<div style="font-size:22px;font-weight:700">Speaker</div><div>${variables.speaker} not found</div>`;
                   const a = p.attributes;
                   const playing = p.state === 'playing';
-                  const title = a.media_title || (playing ? 'Playing' : 'Nothing playing');
-                  const sub = [a.media_artist, a.media_album_name].filter(Boolean).join(' · ') || a.source || a.app_name || '';
+                  const isSpotify = (a.media_content_id || '').includes('spotify');
+                  const ch = (a.media_channel || '').toLowerCase();
+                  const preset = variables.presets.find((x) => a.source === x || (ch && ch.startsWith(x.toLowerCase())));
+                  const isRadio = !!preset || !!a.media_channel;
+                  const kind = isSpotify ? ['Spotify', 'mdi:spotify', '#1DB954'] : isRadio ? ['Radio', 'mdi:radio', '#F5A524'] : null;
+                  const pill = kind ? `<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;
+                      padding:4px 10px;border-radius:999px;background:rgba(120,95,70,0.07)">
+                      <ha-icon icon="${kind[1]}" style="--mdc-icon-size:14px;color:${kind[2]}"></ha-icon>${kind[0]}</span>` : '';
+                  // Radio: station as title, programme/song underneath. Spotify: track, artist.
+                  const title = isRadio ? (preset || a.media_channel || a.source) : (a.media_title || (playing ? 'Playing' : 'Nothing playing'));
+                  const sub = isRadio ? (a.media_title && a.media_title !== a.media_channel ? a.media_title : '')
+                                      : [a.media_artist, a.media_album_name].filter(Boolean).join(' · ');
+                  const state = playing ? '' : ` · ${p.state === 'paused' ? 'Paused' : 'Idle'}`;
                   const art = a.entity_picture
-                    ? `<img src="${a.entity_picture}" style="width:104px;height:104px;border-radius:22px;object-fit:cover;flex:none;
+                    ? `<img src="${a.entity_picture}" style="width:96px;height:96px;border-radius:20px;object-fit:cover;flex:none;
                          box-shadow:0 10px 24px rgba(120,95,70,0.25)">`
-                    : `<div style="width:104px;height:104px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;
-                         background:linear-gradient(160deg,#F7B267,#C0574B 60%,#5B3A55)"><ha-icon icon="mdi:music" style="--mdc-icon-size:40px;color:#fff"></ha-icon></div>`;
-                  return `<div style="display:flex;justify-content:space-between;align-items:baseline">
-                            <span style="font-size:22px;font-weight:700">Listening</span>
-                            <span style="font-size:12px;color:var(--secondary-text-color)">${a.friendly_name || ''}${playing ? ' <span style="color:#F5A524">●</span>' : ''}</span>
+                    : `<div style="width:96px;height:96px;border-radius:20px;flex:none;display:flex;align-items:center;justify-content:center;
+                         background:linear-gradient(160deg,#F7B267,#C0574B 60%,#5B3A55)">
+                         <ha-icon icon="${isRadio ? 'mdi:radio' : 'mdi:music'}" style="--mdc-icon-size:38px;color:#fff"></ha-icon></div>`;
+                  return `<div style="display:flex;justify-content:space-between;align-items:center">
+                            <div>
+                              <div style="font-size:22px;font-weight:700">Listening</div>
+                              <div style="font-size:12px;color:var(--secondary-text-color)">Bathroom${state}</div>
+                            </div>
+                            ${pill}
                           </div>
-                          <div style="display:flex;align-items:center;gap:18px;margin-top:18px">
+                          <div style="display:flex;align-items:center;gap:16px;margin-top:16px">
                             ${art}
                             <div style="min-width:0">
                               <div style="font-size:18px;font-weight:700;line-height:1.25">${title}</div>
@@ -379,58 +390,59 @@ views:
                             </div>
                           </div>`;
                 ]]]
-              prev:
+              # previous / play-pause / next, evenly spaced.
+              ctl:
                 card:
-                  type: custom:button-card
-                  template: [media_focus, media_button]
-                  icon: mdi:skip-previous
-                  tap_action:
-                    action: perform-action
-                    perform_action: media_player.media_previous_track
-                    target:
-                      entity_id: "[[[ return variables.player ]]]"
-              play:
-                card:
-                  type: custom:button-card
-                  template: [media_focus, media_button]
-                  icon: "[[[ return states[variables.player]?.state === 'playing' ? 'mdi:pause' : 'mdi:play'; ]]]"
-                  styles:
-                    img_cell:
-                      - width: 64px
-                      - height: 64px
-                      - background: "#fff"
-                      - box-shadow: 0 8px 20px rgba(120, 95, 70, 0.18)
-                    icon:
-                      - width: 30px
-                  tap_action:
-                    action: perform-action
-                    perform_action: media_player.media_play_pause
-                    target:
-                      entity_id: "[[[ return variables.player ]]]"
-              next:
-                card:
-                  type: custom:button-card
-                  template: [media_focus, media_button]
-                  icon: mdi:skip-next
-                  tap_action:
-                    action: perform-action
-                    perform_action: media_player.media_next_track
-                    target:
-                      entity_id: "[[[ return variables.player ]]]"
+                  type: grid
+                  columns: 3
+                  square: false
+                  cards:
+                    - type: custom:button-card
+                      template: [speaker, media_button]
+                      icon: mdi:skip-previous
+                      tap_action:
+                        action: perform-action
+                        perform_action: script.speaker_skip
+                        data:
+                          direction: previous
+                    - type: custom:button-card
+                      template: [speaker, media_button]
+                      icon: "[[[ return states[variables.speaker]?.state === 'playing' ? 'mdi:pause' : 'mdi:play'; ]]]"
+                      styles:
+                        img_cell:
+                          - width: 64px
+                          - height: 64px
+                          - background: "#fff"
+                          - box-shadow: 0 8px 20px rgba(120, 95, 70, 0.18)
+                        icon:
+                          - width: 30px
+                      tap_action:
+                        action: perform-action
+                        perform_action: media_player.media_play_pause
+                        target:
+                          entity_id: "[[[ return variables.speaker; ]]]"
+                    - type: custom:button-card
+                      template: [speaker, media_button]
+                      icon: mdi:skip-next
+                      tap_action:
+                        action: perform-action
+                        perform_action: script.speaker_skip
+                        data:
+                          direction: next
               vdn:
                 card:
                   type: custom:button-card
-                  template: [media_focus, media_button, media_button_small]
+                  template: [speaker, media_button, media_button_small]
                   icon: mdi:volume-minus
                   tap_action:
                     action: perform-action
                     perform_action: media_player.volume_down
                     target:
-                      entity_id: "[[[ return variables.player ]]]"
+                      entity_id: "[[[ return variables.speaker; ]]]"
               # Read-only volume bar + %.
               vol: |
                 [[[
-                  const v = states[variables.player]?.attributes?.volume_level;
+                  const v = states[variables.speaker]?.attributes?.volume_level;
                   if (v == null) return '';
                   const pct = Math.round(v * 100);
                   return `<div style="display:flex;align-items:center;gap:10px">
@@ -443,50 +455,28 @@ views:
               vup:
                 card:
                   type: custom:button-card
-                  template: [media_focus, media_button, media_button_small]
+                  template: [speaker, media_button, media_button_small]
                   icon: mdi:volume-plus
                   tap_action:
                     action: perform-action
                     perform_action: media_player.volume_up
                     target:
-                      entity_id: "[[[ return variables.player ]]]"
-              # Up to 4 sources: Sonos favourites, or Spotify devices ("Play on").
-              favs:
+                      entity_id: "[[[ return variables.speaker; ]]]"
+              # Radio presets (Sonos favourites).
+              pre:
                 card:
                   type: grid
                   columns: 2
                   square: false
                   cards:
                     - type: custom:button-card
-                      template: [media_focus, media_source]
+                      template: speaker_preset
                       variables:
-                        idx: 0
+                        preset: DR P8
                     - type: custom:button-card
-                      template: [media_focus, media_source]
+                      template: speaker_preset
                       variables:
-                        idx: 1
-                    - type: custom:button-card
-                      template: [media_focus, media_source]
-                      variables:
-                        idx: 2
-                    - type: custom:button-card
-                      template: [media_focus, media_source]
-                      variables:
-                        idx: 3
-              browse:
-                card:
-                  type: custom:button-card
-                  template: media_source
-                  name: Browse music
-                  icon: mdi:music-box-multiple
-                  show_icon: true
-                  styles:
-                    card:
-                      - display: block
-                      - justify-self: center
-                  tap_action:
-                    action: navigate
-                    navigation_path: /media-browser
+                        preset: DR P6
 
       # ------------------------------------------------------------------ Moods
       - type: grid

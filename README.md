@@ -36,11 +36,11 @@ The **Home** dashboard (`config/homeassistant/dashboards/home.yaml`) uses the th
 | Frontend card | Used for |
 |---|---|
 | Mushroom (`piitaya/lovelace-mushroom`) | greeting/clock, chips, moods, light cards |
-| button-card (`custom-cards/button-card`) | weather, listening, car + electricity cards (fully custom layout) |
+| button-card (`custom-cards/button-card`) | weather, speaker, car + electricity cards (fully custom layout) |
 
 Marketplace **integrations** used (configured in the UI): **Energi Data Service** (`MTrab/energidataservice`), which provides `sensor.energi_data_service` for electricity prices.
 
-Built-in integrations the dashboard uses: Met.no (weather), Philips Hue, Renault, **Sonos** and **Spotify**. The Listening card picks up every `media_player.*` automatically.
+Built-in integrations the dashboard uses: Met.no (weather), Philips Hue, Renault and **Sonos**. The Speaker card controls `media_player.bathroom_bathroom`. Its radio presets are **Sonos favourites** ("DR P8", "DR P6"), listed in `packages/media.yaml` and in the `speaker` template in the dashboard.
 
 Community cards are installed with HA's built-in **Marketplace** (HA 2026.11+, replaces HACS; [docs](https://www.home-assistant.io/integrations/marketplace)). It needs no setup. One-time steps on each host:
 

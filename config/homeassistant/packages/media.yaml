@@ -1,6 +1,10 @@
 ---
-# Media (Sonos, Spotify, ...). Players are configured in the UI and discovered
-# automatically by the dashboard's "Listening" card (all media_player.* entities).
+# Media: one Sonos speaker (media_player.bathroom_bathroom), playing either Spotify
+# or a radio station. Radio presets are Sonos favourites (saved in the Sonos app).
+#
+# Presets are listed in two places, keep them in sync:
+#   - script.speaker_skip below (variables.presets)
+#   - the "speaker" button-card template in dashboards/home.yaml
 
 sonos:
   media_player:
@@ -9,17 +13,52 @@ sonos:
     # hosts:
     #   - 192.168.1.48
     # The speaker pushes live updates to HA on port 1400. If HA runs somewhere the
-    # speaker can't reach directly (WSL2 with mirrored networking: use the Windows
-    # LAN IP), set the address HA should give the speaker. Without it, HA falls back
-    # to polling the speaker (works, but slower updates). Not needed on the Pi.
+    # speaker can't reach directly, set the address HA should give the speaker.
     # Dev machine (Windows + WSL2 mirrored networking): the Windows LAN IP.
     # Remove or change this when moving to the Pi.
     advertise_addr: 192.168.1.78
 
-input_text:
-  # Which player the Listening card shows. Set by tapping a tab on the card.
-  # Empty/unknown = show whatever is playing (or the first player).
-  media_focus:
-    name: Dashboard media player
-    icon: mdi:speaker
-    max: 255
+script:
+  # Previous/next on the speaker. On a radio preset: cycle through the presets.
+  # Otherwise (Spotify etc.): previous/next track.
+  speaker_skip:
+    alias: Speaker previous/next
+    icon: mdi:skip-next
+    mode: queued
+    fields:
+      direction:
+        description: "'next' or 'previous'"
+        example: next
+        required: true
+        selector:
+          select:
+            options: [next, previous]
+    variables:
+      speaker: media_player.bathroom_bathroom
+      presets: ["DR P8", "DR P6"]
+      # The preset currently playing, matched on the favourite name (source) or the
+      # station name (media_channel). Empty if not on a preset.
+      current: >-
+        {% set src = state_attr(speaker, 'source') or '' %}
+        {% set ch = (state_attr(speaker, 'media_channel') or '') | lower %}
+        {% set ns = namespace(match='') %}
+        {% for p in presets %}
+          {% if src == p or (ch and ch.startswith(p | lower)) %}{% set ns.match = p %}{% endif %}
+        {% endfor %}
+        {{ ns.match }}
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ current != '' }}"
+        then:
+          - action: media_player.select_source
+            target:
+              entity_id: "{{ speaker }}"
+            data:
+              source: >-
+                {% set i = presets.index(current) %}
+                {{ presets[(i + (1 if direction == 'next' else -1)) % (presets | length)] }}
+        else:
+          - action: "media_player.media_{{ 'next' if direction == 'next' else 'previous' }}_track"
+            target:
+              entity_id: "{{ speaker }}"
