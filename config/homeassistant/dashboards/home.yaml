@@ -54,8 +54,8 @@ button_card_templates:
             - opacity: 0.4
 
   # --- Speaker card ---------------------------------------------------------
-  # The speaker and radio presets (Sonos favourites). Presets are also listed in
-  # script.speaker_skip (packages/media.yaml); keep them in sync.
+  # The speaker and radio presets (Sonos favourites; used to label radio and cycle with
+  # prev/next). Presets are also listed in script.speaker_skip (packages/media.yaml).
   speaker:
     triggers_update:
       - media_player.bathroom_bathroom
@@ -94,44 +94,6 @@ button_card_templates:
         - height: 38px
       icon:
         - width: 18px
-
-  # Radio preset pill (variables.preset). Amber while that station is playing.
-  speaker_preset:
-    template: speaker
-    icon: mdi:radio
-    name: "[[[ return variables.preset; ]]]"
-    show_state: false
-    tap_action:
-      action: perform-action
-      perform_action: media_player.select_source
-      target:
-        entity_id: "[[[ return variables.speaker; ]]]"
-      data:
-        source: "[[[ return variables.preset; ]]]"
-    styles:
-      card:
-        - padding: 10px 14px
-        - border-radius: 999px
-        - box-shadow: none
-        - border: none
-        - background: |
-            [[[
-              const a = states[variables.speaker]?.attributes || {};
-              const ch = (a.media_channel || '').toLowerCase();
-              const on = a.source === variables.preset || (ch && ch.startsWith(variables.preset.toLowerCase()));
-              return on ? '#F5A524' : 'rgba(120, 95, 70, 0.07)';
-            ]]]
-      grid:
-        - grid-template-areas: '"i n"'
-        - grid-template-columns: auto 1fr
-        - column-gap: 8px
-      icon:
-        - width: 18px
-        - color: var(--primary-text-color)
-      name:
-        - font-size: 13px
-        - font-weight: 600
-        - justify-self: start
 
 views:
   - title: Overview
@@ -319,7 +281,7 @@ views:
 
       # ---------------------------------------------------------------- Speaker
       # The bathroom Sonos: what's playing (Spotify or radio), play/pause, prev/next
-      # (cycles radio presets when on radio, see script.speaker_skip), volume, presets.
+      # (cycles radio presets when on radio, see script.speaker_skip), volume.
       # Speaker + presets: "speaker" template at the top of this file.
       - type: grid
         column_span: 1
@@ -339,7 +301,7 @@ views:
                 - padding: 22px
                 - cursor: default
               grid:
-                - grid-template-areas: '"head head head" "ctl ctl ctl" "vdn vol vup" "pre pre pre"'
+                - grid-template-areas: '"head head head" "ctl ctl ctl" "vdn vol vup"'
                 - grid-template-columns: auto 1fr auto
                 - row-gap: 16px
                 - column-gap: 12px
@@ -347,7 +309,6 @@ views:
                 head: [justify-self: stretch, text-align: left]
                 ctl: [justify-self: stretch]
                 vol: [justify-self: stretch]
-                pre: [justify-self: stretch]
             custom_fields:
               # Read-only: title, source, artwork, track/station.
               head: |
@@ -462,21 +423,6 @@ views:
                     perform_action: media_player.volume_up
                     target:
                       entity_id: "[[[ return variables.speaker; ]]]"
-              # Radio presets (Sonos favourites).
-              pre:
-                card:
-                  type: grid
-                  columns: 2
-                  square: false
-                  cards:
-                    - type: custom:button-card
-                      template: speaker_preset
-                      variables:
-                        preset: DR P8
-                    - type: custom:button-card
-                      template: speaker_preset
-                      variables:
-                        preset: DR P6
 
       # ------------------------------------------------------------------ Moods
       - type: grid
