@@ -7,6 +7,7 @@
 #   light.all_lights                   group, packages/lighting.yaml
 #   script.lights_*                    packages/lighting.yaml
 #   car (Renault) + script.car_climate_start   packages/car.yaml
+#   sensor.energi_data_service         Energi Data Service (Marketplace integration)
 title: Home
 
 # Shared custom:button-card templates.
@@ -217,98 +218,6 @@ views:
       # -------------------------------------------------------------------- Car
       # One custom:button-card (Marketplace: "button-card"). Read-only except "Climate".
       # Entity IDs: see packages/car.yaml. Image: www/images/car.png (hidden if missing).
-
-      - type: grid
-        column_span: 1
-        cards:
-          - type: custom:button-card
-            entity: sensor.outdoor_den_lille_bitte_paere_battery
-            variables:
-              p: outdoor_den_lille_bitte_paere
-            show_name: false
-            show_icon: false
-            show_state: false
-            tap_action:
-              action: none
-
-          - type: gauge
-            entity: sensor.outdoor_den_lille_bitte_paere_battery
-            name: Battery
-            min: 0
-            max: 100
-            needle: false
-            severity:
-              green: 50
-              yellow: 20
-              red: 0
-            grid_options:
-              columns: 5
-
-          - type: custom:mushroom-template-card
-            primary: >-
-              {{ states('sensor.outdoor_den_lille_bitte_paere_battery_autonomy') | int(0) }} km range
-            secondary: >-
-              {% set p = 'outdoor_den_lille_bitte_paere' %}
-              {% if is_state('binary_sensor.' ~ p ~ '_charging', 'on') %}
-                {% set mins = states('sensor.' ~ p ~ '_charging_remaining_time') | int(0) %}
-                {{ states('sensor.' ~ p ~ '_admissible_charging_power') }} kW
-                {%- if mins > 0 %} · full at {{ (now() + timedelta(minutes=mins)).strftime('%H:%M') }}{% endif %}
-              {% else %}
-                Outside {{ states('sensor.' ~ p ~ '_outside_temperature') }}°
-              {% endif %}
-            icon: mdi:map-marker-distance
-            icon_color: amber
-            multiline_secondary: true
-            grid_options:
-              columns: 7
-            tap_action:
-              action: more-info
-            entity: sensor.outdoor_den_lille_bitte_paere_battery_autonomy
-
-          # Status (read-only)
-          - type: custom:mushroom-chips-card
-            alignment: center
-            grid_options:
-              columns: 12
-            chips:
-              - type: template
-                entity: binary_sensor.outdoor_den_lille_bitte_paere_plug
-                icon: mdi:ev-plug-type2
-                icon_color: >-
-                  {{ 'green' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_plug', 'on') else 'disabled' }}
-                content: >-
-                  {{ 'Plugged in' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_plug', 'on') else 'Unplugged' }}
-                tap_action:
-                  action: more-info
-              - type: template
-                entity: sensor.outdoor_den_lille_bitte_paere_outside_temperature
-                icon: mdi:thermometer
-                content: >-
-                  Outside {{ states('sensor.outdoor_den_lille_bitte_paere_outside_temperature') }}°
-                tap_action:
-                  action: more-info
-
-          # The only action: start climate (asks for confirmation).
-          - type: custom:mushroom-template-card
-            primary: Climate
-            secondary: >-
-              {{ 'Running' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_hvac', 'on')
-                 else 'Tap to pre-heat / cool' }}
-            icon: mdi:fan
-            icon_color: >-
-              {{ 'orange' if is_state('binary_sensor.outdoor_den_lille_bitte_paere_hvac', 'on') else 'disabled' }}
-            grid_options:
-              columns: 12
-            tap_action:
-              action: perform-action
-              perform_action: script.turn_on
-              target:
-                entity_id: script.car_climate_start
-              confirmation:
-                text: Start climate control in the car?
-
-      # One custom:button-card (Marketplace: "button-card"). Read-only except "Climate".
-      # Entity IDs: see packages/car.yaml. Image: www/images/car.png (hidden if missing).
       - type: grid
         column_span: 1
         cards:
@@ -382,7 +291,7 @@ views:
                     if (kw && !isNaN(Number(kw))) line1 += ` · ${kw} kW`;
                     if (mins > 0) {
                       const full = new Date(Date.now() + mins * 60000)
-                        .toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+                        .toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
                       line1 += ` · full at ${full}`;
                     }
                   }
@@ -440,3 +349,107 @@ views:
                   entity: binary_sensor.outdoor_den_lille_bitte_paere_charging
                   name: "[[[ return entity?.state === 'on' ? 'Charging' : 'Not charging'; ]]]"
                   icon: mdi:lightning-bolt
+
+      # ------------------------------------------------------------ Electricity
+      # Energi Data Service (Marketplace integration by MTrab, UI-configured).
+      # Uses the sensor's raw_today / raw_tomorrow attributes; works with hourly or 15-min prices.
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:button-card
+            entity: sensor.energi_data_service
+            show_name: false
+            show_icon: false
+            show_state: false
+            tap_action:
+              action: more-info
+            styles:
+              card:
+                - padding: 22px
+              grid:
+                - grid-template-areas: '"head level" "chart chart" "foot foot"'
+                - grid-template-columns: 1fr auto
+                - row-gap: 14px
+              custom_fields:
+                head: [justify-self: start, text-align: left]
+                level: [justify-self: end, align-self: start]
+                chart: [justify-self: stretch]
+                foot: [justify-self: start, text-align: left]
+            custom_fields:
+              head: |
+                [[[
+                  if (!entity) return 'sensor.energi_data_service not found';
+                  const fmt = (v) => Number(v).toLocaleString('da-DK', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                  const unit = `${entity.attributes.currency || 'kr'}/${entity.attributes.unit || 'kWh'}`;
+                  return `<div style="font-size:22px;font-weight:700;line-height:1.2">Electricity</div>
+                          <div style="margin-top:6px"><span style="font-size:34px;font-weight:700">${fmt(entity.state)}</span>
+                          <span style="font-size:14px;color:var(--secondary-text-color)"> ${unit} now</span></div>`;
+                ]]]
+              level: |
+                [[[
+                  if (!entity) return '';
+                  const a = entity.attributes;
+                  const today = (a.today || []).map(Number).filter((v) => !isNaN(v));
+                  if (!today.length) return '';
+                  const min = Math.min(...today), max = Math.max(...today), cur = Number(entity.state);
+                  const q = max > min ? (cur - min) / (max - min) : 0.5;
+                  const [label, bg, fg] = q < 0.33 ? ['Cheap', 'rgba(46,158,87,0.15)', '#2E9E57']
+                                       : q < 0.66 ? ['Normal', 'rgba(245,165,36,0.18)', '#B87400']
+                                       : ['Expensive', 'rgba(229,83,61,0.15)', '#C2402C'];
+                  return `<span style="font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;
+                          background:${bg};color:${fg}">${label}</span>`;
+                ]]]
+              chart: |
+                [[[
+                  if (!entity) return '';
+                  const a = entity.attributes;
+                  const rows = [...(a.raw_today || []), ...(a.tomorrow_valid ? (a.raw_tomorrow || []) : [])]
+                    .map((r) => ({t: new Date(r.hour), p: Number(r.price)}))
+                    .filter((r) => !isNaN(r.p) && !isNaN(r.t));
+                  if (!rows.length) return '<div style="color:var(--secondary-text-color)">No price data</div>';
+                  const now = new Date();
+                  let cur = rows.findIndex((r, i) => r.t <= now && (!rows[i + 1] || rows[i + 1].t > now));
+                  if (cur < 0) cur = 0;
+                  const horizon = now.getTime() + 36 * 3600 * 1000;
+                  const up = rows.slice(cur).filter((r) => r.t.getTime() < horizon);
+                  const ps = up.map((r) => r.p), min = Math.min(...ps), max = Math.max(...ps);
+                  const hhmm = (d) => d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+                  const bars = up.map((r, i) => {
+                    const q = max > min ? (r.p - min) / (max - min) : 0.5;
+                    const color = q < 0.33 ? '#2E9E57' : q < 0.66 ? '#F5A524' : '#E5533D';
+                    const h = 12 + 88 * q;
+                    const isNow = i === 0;
+                    const tick = r.t.getMinutes() === 0 && r.t.getHours() % 6 === 0
+                      ? (r.t.getHours() === 0 ? 'Tmrw' : String(r.t.getHours()).padStart(2, '0')) : '';
+                    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;min-width:0"
+                                 title="${hhmm(r.t)}: ${r.p.toFixed(2)}">
+                              <div style="height:110px;width:100%;display:flex;align-items:flex-end">
+                                <div style="width:100%;height:${h}%;background:${color};border-radius:4px 4px 2px 2px;
+                                            opacity:${isNow ? 1 : 0.45};${isNow ? 'box-shadow:0 0 0 2px #2A2521;' : ''}"></div>
+                              </div>
+                              <div style="font-size:10px;height:12px;margin-top:4px;color:var(--secondary-text-color);
+                                          white-space:nowrap">${tick}</div>
+                            </div>`;
+                  }).join('');
+                  return `<div style="display:flex;gap:2px;align-items:flex-end">${bars}</div>`;
+                ]]]
+              foot: |
+                [[[
+                  if (!entity) return '';
+                  const a = entity.attributes;
+                  const rows = [...(a.raw_today || []), ...(a.tomorrow_valid ? (a.raw_tomorrow || []) : [])]
+                    .map((r) => ({t: new Date(r.hour), p: Number(r.price)}))
+                    .filter((r) => !isNaN(r.p) && !isNaN(r.t));
+                  const now = new Date();
+                  const slot = rows.length > 1 ? rows[1].t - rows[0].t : 3600 * 1000;
+                  const up = rows.filter((r) => r.t.getTime() + slot > now.getTime());
+                  if (!up.length) return '';
+                  const lo = up.reduce((m, r) => (r.p < m.p ? r : m)), hi = up.reduce((m, r) => (r.p > m.p ? r : m));
+                  const when = (d) => (d.getDate() !== now.getDate() ? 'tmrw ' : '')
+                    + d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+                  const fmt = (v) => v.toLocaleString('da-DK', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                  const tm = a.tomorrow_valid ? '' : ' · tomorrow\'s prices arrive ~13:00';
+                  return `<div style="font-size:13px;color:var(--secondary-text-color)">
+                            <span style="color:#2E9E57">●</span> Cheapest ${when(lo.t)} (${fmt(lo.p)})
+                            &nbsp; <span style="color:#E5533D">●</span> Priciest ${when(hi.t)} (${fmt(hi.p)})${tm}</div>`;
+                ]]]
