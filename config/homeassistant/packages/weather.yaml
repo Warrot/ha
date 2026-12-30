@@ -14,6 +14,10 @@ template:
       - trigger: event
         event_type: event_template_reloaded
     actions:
+      # At startup the weather entity may not be loaded yet; wait for it (max 2 min).
+      - wait_template: "{{ has_value('weather.forecast_home') }}"
+        timeout: "00:02:00"
+        continue_on_timeout: false
       - action: weather.get_forecasts
         target:
           entity_id: weather.forecast_home

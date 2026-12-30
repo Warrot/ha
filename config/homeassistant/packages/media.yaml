@@ -2,6 +2,18 @@
 # Media (Sonos, Spotify, ...). Players are configured in the UI and discovered
 # automatically by the dashboard's "Listening" card (all media_player.* entities).
 
+sonos:
+  media_player:
+    # Speaker address given directly, because SSDP discovery doesn't reach HA inside
+    # WSL2/Docker. Give the speaker a fixed IP (DHCP reservation) in the router.
+    hosts:
+      - 192.168.1.48
+    # The speaker pushes live updates to HA on port 1400. If HA runs somewhere the
+    # speaker can't reach directly (WSL2 with mirrored networking: use the Windows
+    # LAN IP), set the address HA should give the speaker. Without it, HA falls back
+    # to polling the speaker (works, but slower updates). Not needed on the Pi.
+    # advertise_addr: 192.168.1.xx
+
 input_text:
   # Which player the Listening card shows. Set by tapping a tab on the card.
   # Empty/unknown = show whatever is playing (or the first player).
