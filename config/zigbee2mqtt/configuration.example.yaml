@@ -1,0 +1,35 @@
+---
+# Zigbee2MQTT template. `make init` copies this to configuration.yaml (gitignored),
+# because Z2M rewrites that file at runtime (generated network key, UI changes).
+# MQTT server/credentials, serial port and frontend port are injected as
+# environment variables from compose.yaml / .env.
+version: 4
+
+homeassistant:
+  enabled: true
+
+mqtt:
+  base_topic: zigbee2mqtt
+  server: mqtt://mosquitto:1883
+
+serial:
+  port: /dev/zigbee
+  # Set to match your coordinator: zstack (TI, e.g. Sonoff ZBDongle-P), ember (Silabs, e.g. ZBDongle-E/SkyConnect)
+  # adapter: zstack
+
+frontend:
+  enabled: true
+  port: 8080
+
+advanced:
+  log_level: info
+  log_output:
+    - console
+  # Generated on first start and written back to configuration.yaml (which is gitignored).
+  network_key: GENERATE
+  pan_id: GENERATE
+  ext_pan_id: GENERATE
+  channel: 25 # Channels 15/20/25 overlap least with Wi-Fi
+
+availability:
+  enabled: true

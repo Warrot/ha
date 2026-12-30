@@ -1,0 +1,31 @@
+---
+# Floor heating (RF-controlled). Stub until the RF hardware/bridge is chosen.
+#
+# Design (docs/adr/0002): the RF bridge publishes each zone to MQTT as
+#   - a temperature sensor           -> sensor.<zone>_temperature
+#   - a switch for the valve/actuator -> switch.<zone>_floor_heating
+# HA then wraps each zone in a generic_thermostat, so the transport (USB RF
+# dongle vs. Arduino) can change without touching thermostats or automations.
+#
+# Example for one zone (uncomment once the entities exist):
+#
+# climate:
+#   - platform: generic_thermostat
+#     name: Living room floor
+#     unique_id: living_room_floor_thermostat
+#     heater: switch.living_room_floor_heating
+#     target_sensor: sensor.living_room_temperature
+#     min_temp: 15
+#     max_temp: 26
+#     target_temp: 21
+#     cold_tolerance: 0.3
+#     hot_tolerance: 0.3
+#     min_cycle_duration:
+#       minutes: 10   # protect valves/actuators from rapid switching
+#     away_temp: 16
+#     precision: 0.5
+
+input_boolean:
+  heating_enabled:
+    name: Floor heating enabled
+    icon: mdi:heating-coil

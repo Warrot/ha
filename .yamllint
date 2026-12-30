@@ -1,0 +1,22 @@
+---
+extends: default
+
+ignore: |
+  config/homeassistant/.storage/
+  config/mosquitto/data/
+  backups/
+
+rules:
+  line-length:
+    max: 120
+    level: warning
+  # HA-generated files (automations.yaml etc.) don't start with '---'
+  document-start: disable
+  truthy:
+    allowed-values: ["true", "false", "on", "off"]
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  indentation:
+    spaces: 2
+    indent-sequences: consistent

@@ -1,0 +1,112 @@
+# Home Assistant stack
+
+Config-as-code Home Assistant setup running as Docker containers. Developed locally (WSL2) and deployed unchanged to a dedicated host (Raspberry Pi 4/5 or similar, arm64).
+
+| Service        | Purpose                                  | Port | Profile  |
+|----------------|------------------------------------------|------|----------|
+| homeassistant  | Home Assistant Core                      | 8123 | (core)   |
+| mosquitto      | MQTT broker (auth required)              | 1883 | (core)   |
+| zigbee2mqtt    | Zigbee coordinator → MQTT bridge + UI    | 8080 | `zigbee` |
+
+Architecture decisions are in [docs/adr/](docs/adr/).
+
+## Quick start
+
+```bash
+make init        # creates .env, secrets.yaml, Z2M config from *.example templates
+$EDITOR .env     # set TZ and MQTT_PASSWORD at minimum
+make mqtt-user   # writes the Mosquitto password file from .env
+make check       # validate HA config
+make up          # start HA + Mosquitto
+make ps          # wait for "healthy"
+```
+
+Open http://localhost:8123 and complete onboarding. Then add the **MQTT** integration in the UI: broker `localhost`, port `1883`, using the credentials from `.env`.
+
+With a Zigbee dongle attached: set `ZIGBEE_DEVICE` in `.env` (and `serial.adapter` in `config/zigbee2mqtt/configuration.yaml`), then run `make up-zigbee`. The Z2M UI is at http://localhost:8080.
+
+Run `make help` to see all targets.
+
+## Repository layout
+
+```
+compose.yaml                 services; hardware services behind profiles
+.env.example                 image versions, TZ, device paths, MQTT creds (copy → .env)
+Makefile                     day-to-day commands
+config/homeassistant/
+  configuration.yaml         small core config
+  packages/<domain>.yaml     one file per domain (heating, lighting, ...)
+  automations|scripts|scenes.yaml   written by the HA UI editors; committed
+config/mosquitto/            broker config (passwd is generated)
+config/zigbee2mqtt/          configuration.example.yaml template
+docs/adr/                    architecture decision records
+```
+
+## What goes in git and what doesn't
+
+- **Committed:** YAML we write, `*.example` templates, compose, docs.
+- **Ignored (secrets):** `.env`, `secrets.yaml`, `config/mosquitto/passwd`.
+- **Ignored (runtime state):** `config/homeassistant/.storage/` (UI-configured integrations, users, dashboards), databases, logs, Mosquitto data, Zigbee2MQTT's live `configuration.yaml` (it holds the generated network key and is rewritten by Z2M) and its device database.
+
+Runtime state is protected by **backups**, not git. Use `make backup` for a tarball, and turn on HA's built-in backups (Settings → System → Backups).
+
+> Backup tarballs contain secrets and the Zigbee network key. Store them securely and off the host.
+
+## Conventions
+
+- **Pinned images.** Versions live in `.env.example`. Upgrade one at a time: bump the tag, run `make pull check up`, test, then commit. Read the HA release notes first, because they list breaking changes.
+- **Packages over a monolith.** New functionality goes in `packages/<domain>.yaml`, which keeps a domain's helpers, sensors and automations together.
+- **MQTT as the backbone.** Device bridges (Zigbee, RF floor heating) publish to MQTT, so HA logic doesn't depend on the transport. See ADR 0002.
+- **Secrets:** use `!secret key` in HA YAML. Never put credentials directly in committed files.
+- Run `make lint check` before committing.
+
+## Local development on WSL2
+
+- **Discovery:** `network_mode: host` attaches to the WSL VM, not your LAN, so mDNS/SSDP auto-discovery of real devices won't work by default. To fix it, enable mirrored networking in `%UserProfile%\.wslconfig`:
+  ```ini
+  [wsl2]
+  networkingMode=mirrored
+  ```
+  then run `wsl --shutdown`. Devices you add manually by IP work either way.
+- **USB dongles (Zigbee/RF):** WSL needs [usbipd-win](https://github.com/dorssel/usbipd-win). In an admin PowerShell, run `usbipd list`, then `usbipd bind --busid <id>`, then `usbipd attach --wsl --busid <id>`. The device then shows up as `/dev/ttyUSB0` or `/dev/ttyACM0` in WSL.
+
+## Deploying to the Pi (outline)
+
+1. Use 64-bit Raspberry Pi OS Lite or Debian, and **boot from SSD**. The recorder database wears out SD cards.
+2. Install Docker Engine and the compose plugin. Give the dongle a stable path: `ls /dev/serial/by-id/`.
+3. `git clone` this repo, then `make init`. Copy `.env` and `secrets.yaml` over securely, or restore them from a backup.
+4. Set `ZIGBEE_DEVICE=/dev/serial/by-id/...`, then run `make mqtt-user up-zigbee`.
+5. To migrate state from dev, restore a `make backup` tarball, or an HA backup through the UI.
+
+## Open items / known issues
+
+Tracked here until they're resolved. Remove each item once it's done.
+
+- [ ] **First run not yet verified.** Container registries (`registry-1.docker.io`, `ghcr.io`, `quay.io`) are blocked from the dev machine: the TLS handshake is reset, while other HTTPS sites work. Until that's fixed, `make pull/lint/check/up` can't run. Fix options are below.
+- [ ] **Image tags are unverified guesses.** Check that `HA_IMAGE`, `MOSQUITTO_IMAGE` and `Z2M_IMAGE` in `.env.example` exist when `make pull` first works, and correct them if they don't.
+- [ ] **Pin `YAMLLINT_IMAGE`** in the Makefile. It currently uses `:latest`.
+- [ ] **WSL2 discovery:** enable mirrored networking to discover real LAN devices (see "Local development on WSL2").
+- [ ] **WSL2 USB:** install `usbipd-win` before testing the Zigbee/RF dongles.
+- [ ] **Pi:** boot from an SSD, not an SD card.
+- [ ] **First commit** of the scaffold.
+
+### Registry access workaround
+
+Docker Hub content is also served by Google's public mirror (`mirror.gcr.io`), which *is* reachable from the dev machine. If you're allowed to use it (check first if the block is company policy):
+
+1. Add the mirror to `/etc/docker/daemon.json`:
+   ```json
+   { "registry-mirrors": ["https://mirror.gcr.io"] }
+   ```
+   then run `sudo systemctl restart docker`.
+2. Point `HA_IMAGE` at the Docker Hub copy instead of ghcr.io: `HA_IMAGE=homeassistant/home-assistant:<tag>`. The mirror only covers Docker Hub, not ghcr.io.
+
+The proper fix is to get `registry-1.docker.io`, `ghcr.io` and `production.cloudflare.docker.com` allow-listed. The Pi on your home network won't have this problem.
+
+## Roadmap
+
+- [ ] Dashboards
+- [ ] RF floor-heating bridge (`rf` profile), with per-zone `generic_thermostat` in `packages/heating.yaml`
+- [ ] NFC tags
+- [ ] CI (lint + config check), Renovate for image bumps
+- [ ] Pi provisioning automation

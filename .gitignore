@@ -1,0 +1,42 @@
+# --- Local environment / secrets (templates *.example are committed) ---
+.env
+config/homeassistant/secrets.yaml
+config/mosquitto/passwd
+config/zigbee2mqtt/secret.yaml
+# Z2M rewrites its config at runtime (network key, UI edits); the template is committed
+config/zigbee2mqtt/configuration.yaml
+
+# --- Home Assistant runtime state ---
+config/homeassistant/.storage/
+config/homeassistant/.cloud/
+config/homeassistant/.HA_VERSION
+config/homeassistant/home-assistant_v2.db*
+config/homeassistant/home-assistant.log*
+config/homeassistant/*.log
+config/homeassistant/tts/
+config/homeassistant/deps/
+config/homeassistant/backups/
+config/homeassistant/blueprints/
+config/homeassistant/custom_components/
+config/homeassistant/www/
+config/homeassistant/.ha_run.lock
+
+# --- Mosquitto runtime ---
+config/mosquitto/data/
+config/mosquitto/log/
+
+# --- Zigbee2MQTT runtime (pairing state, device DB, logs) ---
+config/zigbee2mqtt/database.db*
+config/zigbee2mqtt/state.json
+config/zigbee2mqtt/coordinator_backup.json
+config/zigbee2mqtt/log/
+config/zigbee2mqtt/configuration.yaml.bak
+
+# --- Local backups ---
+backups/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store

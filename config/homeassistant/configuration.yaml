@@ -1,0 +1,27 @@
+---
+# Home Assistant core configuration.
+# Keep this file small: put domain-specific config in packages/<domain>.yaml.
+# Location, units, name etc. are set during onboarding (UI) and stored in .storage.
+
+homeassistant:
+  packages: !include_dir_named packages
+
+# Enables the standard set of integrations (frontend, history, logbook, map, ...).
+default_config:
+
+# Database: SQLite in /config. Keep history short-ish to limit writes on the Pi.
+recorder:
+  purge_keep_days: 14
+  commit_interval: 5
+  exclude:
+    domains:
+      - automation
+      - updater
+    entity_globs:
+      - sensor.*_last_seen
+      - sensor.*_linkquality
+
+# UI-editable files. HA's automation/script/scene editors write here, so they stay in git.
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

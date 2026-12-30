@@ -1,0 +1,14 @@
+---
+# System-wide settings: logging and maintenance helpers.
+
+logger:
+  default: warning
+  logs:
+    homeassistant.core: info
+    homeassistant.components.mqtt: info
+
+input_boolean:
+  maintenance_mode:
+    name: Maintenance mode
+    icon: mdi:wrench
+    # Automations can check this to suppress notifications/actions during maintenance.

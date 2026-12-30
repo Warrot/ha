@@ -1,0 +1,84 @@
+---
+# Home Assistant stack. Same file runs on the dev machine (WSL2) and the Pi.
+# Hardware-dependent services are behind profiles so the core runs without dongles:
+#   docker compose up -d                      # core: HA + MQTT
+#   docker compose --profile zigbee up -d     # + Zigbee2MQTT (needs dongle)
+name: ha
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  homeassistant:
+    image: ${HA_IMAGE:?set HA_IMAGE in .env}
+    container_name: homeassistant
+    # Host networking is required for mDNS/SSDP discovery of LAN devices.
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./config/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro # Bluetooth support, harmless if absent
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8123/manifest.json"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    logging: *default-logging
+
+  mosquitto:
+    image: ${MOSQUITTO_IMAGE:?set MOSQUITTO_IMAGE in .env}
+    container_name: mosquitto
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./config/mosquitto/passwd:/mosquitto/config/passwd:ro
+      - ./config/mosquitto/data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 1883 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *default-logging
+
+  zigbee2mqtt:
+    image: ${Z2M_IMAGE:?set Z2M_IMAGE in .env}
+    container_name: zigbee2mqtt
+    profiles: [zigbee]
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      # Env vars override configuration.yaml, keeping secrets/host specifics out of it.
+      ZIGBEE2MQTT_CONFIG_MQTT_SERVER: mqtt://mosquitto:1883
+      ZIGBEE2MQTT_CONFIG_MQTT_USER: ${MQTT_USER:?set MQTT_USER in .env}
+      ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD: ${MQTT_PASSWORD:?set MQTT_PASSWORD in .env}
+      ZIGBEE2MQTT_CONFIG_SERIAL_PORT: /dev/zigbee
+      ZIGBEE2MQTT_CONFIG_FRONTEND_PORT: 8080
+    ports:
+      - "${Z2M_FRONTEND_PORT:-8080}:8080"
+    devices:
+      - ${ZIGBEE_DEVICE:-/dev/ttyUSB0}:/dev/zigbee
+    volumes:
+      - ./config/zigbee2mqtt:/app/data
+      - /run/udev:/run/udev:ro
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    logging: *default-logging
+
+  # Future: rf-bridge (profile: rf) for floor heating once hardware is chosen.
+  # It should publish to MQTT so HA stays transport-agnostic (see docs/adr/0002).
